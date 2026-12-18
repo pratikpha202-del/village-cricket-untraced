@@ -3,6 +3,32 @@
 <head>
 <meta charset="UTF-8">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="config.js"></script>
+<script>
+(() => {
+  const cfg = window.UNTRACED_CONFIG || {};
+  if (cfg.distribution?.mode !== 'gamedistribution' || !cfg.gameDistribution?.gameId) return;
+  window.GD_OPTIONS = {
+    gameId: cfg.gameDistribution.gameId,
+    onEvent: (event) => {
+      if (event.name === 'SDK_GAME_PAUSE') window.pauseForAd?.();
+      if (event.name === 'SDK_GAME_START') window.resumeAfterAd?.();
+      if (event.name === 'SDK_REWARDED_WATCH_COMPLETE' && window.__untracedGdRewardPending) {
+        window.__untracedGdRewardPending = false;
+        window.UntracedCoins?.addCoins(50);
+        const status = document.getElementById('adStatus');
+        if (status) status.textContent = 'GameDistribution verified the completed ad. +50 coins added.';
+        const button = document.getElementById('watchAdBtn');
+        if (button) { button.disabled = false; button.textContent = 'WATCH AD · +50 COINS'; }
+      }
+    }
+  };
+  const sdk = document.createElement('script');
+  sdk.id = 'gamedistribution-jssdk';
+  sdk.src = 'https://html5.api.gamedistribution.com/main.min.js';
+  document.head.appendChild(sdk);
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>UNTRACED क्रिकेट गावाकडचा तडका</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -732,6 +758,17 @@
   let animFrameId = null;
   let heroAnimId = null;
   let autoDeliveryTimer = null;
+  let adPreviousSound = null;
+  window.pauseForAd = function() {
+    if (adPreviousSound === null) adPreviousSound = state.soundOn;
+    state.paused = true;
+    state.soundOn = false;
+  };
+  window.resumeAfterAd = function() {
+    state.paused = false;
+    if (adPreviousSound !== null) state.soundOn = adPreviousSound;
+    adPreviousSound = null;
+  };
 
   // Web Audio API SFX + Marathi Speech ("रन कम्प्लीट")
   let audioCtx = null;
@@ -910,8 +947,7 @@
     document.querySelectorAll('.step-tab').forEach(tab => {
       tab.classList.toggle('active', Number(tab.dataset.step) === step);
     });
-    document.getElementById('step1Content').style.display = step === 1 ? 'block' : 'none';
-    document.getElementById('step2Content').style.display = step === 2 ? 'block' : 'none';
+    document.getElementById('step1Content').style.display = step === 1 ? 'block' : 'none';    document.getElementById('step2Content').style.display = step === 2 ? 'block' : 'none';
     document.getElementById('step3Content').style.display = step === 3 ? 'block' : 'none';
     if (step === 2) renderTeamChoices();
   };
@@ -947,7 +983,8 @@
         state.oppTeamIdx = idx === 0 ? 1 : 0;
         saveState();
         renderTeamChoices();
-      };      grid.appendChild(btn);
+      };
+      grid.appendChild(btn);
     });
   }
 
@@ -1018,7 +1055,8 @@
     showBanner(labels[preset] || 'फिल्ड बदलले', '३०-यार्ड नियमानुसार स्थिती', 1100);
   };
 
-  window.startMatchFromHome = function() {
+  window.startMatchFromHome = async function() {
+    if (window.requestGameDistributionAd) { try { await window.requestGameDistributionAd(); } catch (_) {} }
     if (heroAnimId) cancelAnimationFrame(heroAnimId);
     const tossResult = Math.random() < 0.5 ? 'head' : 'tail';
     const tossWon = tossResult === state.tossCall;
@@ -1706,7 +1744,6 @@
 })();
 </script>
 
-<script src="config.js"></script>
 <script>
 (() => {
   const COIN_KEY = 'untraced_village_coins_v1';
@@ -1718,6 +1755,7 @@
   readCoins();
   const cfg = window.UNTRACED_CONFIG || {};
   const monetag = cfg.monetag || {};
+  const gdConfig = cfg.gameDistribution || {};
   const adStatus = $('adStatus');
   const watch = $('watchAdBtn');
   const telegram = window.Telegram && window.Telegram.WebApp;
@@ -1730,7 +1768,47 @@
     if (Number.isFinite(Number(data.coins))) { $('coinBalance').textContent = Number(data.coins).toLocaleString(); return true; }
     return false;
   };
-  if (telegram && telegram.initData && monetag.sdkUrl && monetag.zoneId && apiBase) {
+  if (cfg.distribution?.mode === 'gamedistribution' && gdConfig.gameId) {
+    const enableGdReward = () => {
+      if (typeof window.gdsdk !== 'undefined' && typeof window.gdsdk.preloadAd === 'function') {
+        window.gdsdk.preloadAd('rewarded').then(() => {
+          watch.disabled = false;
+          adStatus.textContent = 'GameDistribution rewarded ad ready. Coins are granted only after its completion event.';
+        }).catch(() => { adStatus.textContent = 'No rewarded ad is available right now.'; });
+      }
+    };
+    let sdkWaitAttempts = 0;
+    const waitForSdk = () => {
+      if (typeof window.gdsdk !== 'undefined' && typeof window.gdsdk.showAd === 'function') enableGdReward();
+      else if (++sdkWaitAttempts < 40) setTimeout(waitForSdk, 250);
+      else adStatus.textContent = 'GameDistribution SDK did not become ready. No ads or coins are available.';
+    };
+    waitForSdk();
+    watch.addEventListener('click', () => {
+      if (typeof window.gdsdk === 'undefined' || typeof window.gdsdk.showAd !== 'function') return;
+      watch.disabled = true; watch.textContent = 'LOADING AD…';
+      window.__untracedGdRewardPending = true;
+      window.gdsdk.showAd('rewarded').catch(() => {
+        window.__untracedGdRewardPending = false;
+        watch.disabled = false; watch.textContent = 'WATCH AD · +50 COINS';
+        adStatus.textContent = 'Rewarded ad failed or was unavailable. No coins added.';
+      }).then(() => {
+        setTimeout(() => {
+          if (window.__untracedGdRewardPending) {
+            window.__untracedGdRewardPending = false;
+            watch.disabled = false; watch.textContent = 'WATCH AD · +50 COINS';
+            adStatus.textContent = 'Ad ended without a verified completion event. No coins added.';
+          }
+        }, 10000);
+      });
+    });
+    window.requestGameDistributionAd = () => {
+      if (typeof window.gdsdk !== 'undefined' && typeof window.gdsdk.showAd === 'function') {
+        try { return window.gdsdk.showAd(); } catch (_) { return Promise.reject(new Error('Ad unavailable')); }
+      }
+    };
+    $('adSlot').style.display = 'none';
+  } else if (telegram && telegram.initData && monetag.sdkUrl && monetag.zoneId && apiBase) {
     telegram.ready();
     refreshRewardBalance().catch(() => {});
     const sdk = document.createElement('script');
@@ -1768,7 +1846,7 @@
     adStatus.textContent = 'Rewarded ads need the approved Telegram Mini App, Monetag SDK tag, and secure reward API. Browser preview never fakes ad views or coins.';
   }
   // Optional publisher display-ad slot. Only a network tag supplied by the publisher is loaded.
-  if (cfg.displayAds && cfg.displayAds.scriptUrl && cfg.displayAds.approved === true) {
+  if (cfg.distribution?.mode === 'standalone' && cfg.displayAds && cfg.displayAds.scriptUrl && cfg.displayAds.approved === true) {
     const ad = document.createElement('script'); ad.async = true; ad.src = cfg.displayAds.scriptUrl;
     if (cfg.displayAds.zoneId) ad.dataset.zone = String(cfg.displayAds.zoneId);
     $('adSlot').appendChild(ad); $('adSlot').querySelector('small').textContent = 'Advertisement';
