@@ -1,81 +1,1880 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="mr">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#07120e"><title>Village Cricket — UNTRACED STUDIOS</title>
+<meta charset="UTF-8">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="config.js"></script>
+<script>
+(() => {
+  const cfg = window.UNTRACED_CONFIG || {};
+  if (cfg.distribution?.mode !== 'gamedistribution' || !cfg.gameDistribution?.gameId) return;
+  window.GD_OPTIONS = {
+    gameId: cfg.gameDistribution.gameId,
+    onEvent: (event) => {
+      if (event.name === 'SDK_GAME_PAUSE') window.pauseForAd?.();
+      if (event.name === 'SDK_GAME_START') window.resumeAfterAd?.();
+      if (event.name === 'SDK_REWARDED_WATCH_COMPLETE' && window.__untracedGdRewardPending) {
+        window.__untracedGdRewardPending = false;
+        window.UntracedCoins?.addCoins(50);
+        const status = document.getElementById('adStatus');
+        if (status) status.textContent = 'GameDistribution verified the completed ad. +50 coins added.';
+        const button = document.getElementById('watchAdBtn');
+        if (button) { button.disabled = false; button.textContent = 'WATCH AD · +50 COINS'; }
+      }
+    }
+  };
+  const sdk = document.createElement('script');
+  sdk.id = 'gamedistribution-jssdk';
+  sdk.src = 'https://html5.api.gamedistribution.com/main.min.js';
+  document.head.appendChild(sdk);
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>UNTRACED क्रिकेट गावाकडचा तडका</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700;900&family=Poppins:wght@500;700;800&family=Teko:wght@600;700&display=swap" rel="stylesheet">
 <style>
-:root{--gold:#e6bd58;--ink:#07120e;--panel:#0b1b16;--line:#345344;--white:#f5f4e9}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--ink);color:var(--white);font:14px system-ui,-apple-system,sans-serif}#field{position:fixed;inset:0;width:100%;height:100%;display:block}
-.top{position:fixed;top:env(safe-area-inset-top,8px);left:10px;right:10px;z-index:3;display:none;justify-content:space-between;align-items:center;gap:7px}.scorebox,.pill{background:#07140feF;border:1px solid #52705c;border-radius:13px;padding:8px 11px;box-shadow:0 5px 20px #0005}.scorebox strong{font-size:21px;color:var(--gold);display:block;line-height:1.1}.scorebox small{font-size:10px;color:#c1d2c5}.pill{font-weight:800;font-size:11px}
-.bottom{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:4;display:none;gap:7px;align-items:center}.bottom button{flex:1;min-width:0;padding:14px 5px;font-size:12px}
-button{border:1px solid #647d61;border-radius:12px;background:#18372a;color:#fff;font-weight:850;letter-spacing:.03em;padding:12px 14px;cursor:pointer;box-shadow:0 4px 0 #08130e}button:active{transform:translateY(2px);box-shadow:0 2px 0 #08130e}.gold{background:linear-gradient(135deg,#f2d27b,#bd8c2d);color:#182116;border:0}.danger{background:#652f2a}.overlay{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(150deg,#06120de8,#07120ef5)}.card{width:min(430px,100%);background:linear-gradient(160deg,#14291f,#09150f);border:1px solid #6c8051;border-radius:22px;padding:24px;display:grid;gap:14px;box-shadow:0 22px 70px #0009}.eyebrow{color:var(--gold);font-size:11px;letter-spacing:.2em;font-weight:900}.card h1{font-size:30px;line-height:1.02;margin:0}.card h2{margin:0}.muted{color:#afc0b2;line-height:1.5}.row{display:flex;gap:9px}.row>*{flex:1;min-width:0}select{width:100%;padding:12px;border-radius:10px;background:#14271d;color:white;border:1px solid #60735a}label{display:grid;gap:6px;color:#cfdbce;font-size:12px;font-weight:700}#message{position:fixed;top:25%;left:50%;transform:translate(-50%,-50%);z-index:5;background:#08150feF;border:1px solid #d5b451;border-radius:30px;padding:10px 18px;font-weight:900;letter-spacing:.08em;display:none;white-space:nowrap}#help{font-size:12px;color:#b8c9b9;text-align:center;min-height:18px}.mini{font-size:11px;color:#9fb29f;text-align:center}
-@media(max-width:390px){.bottom{gap:5px}.bottom button{font-size:10px;padding:13px 3px}.scorebox{padding:7px 9px}.scorebox strong{font-size:18px}}
+  :root {
+    --bg-dark: #090b10;
+    --panel-bg: rgba(16, 20, 30, 0.88);
+    --panel-border: rgba(212, 175, 55, 0.35);
+    --gold: #e6b84c;
+    --gold-bright: #ffd97d;
+    --accent-red: #e63946;
+    --accent-green: #2a9d8f;
+    --text-main: #f4f6fb;
+    --text-muted: #9aa3b8;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+    font-family: 'Noto Sans Devanagari', 'Poppins', sans-serif;
+  }
+
+  /* Home / Start Screen */
+  #homeScreen {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 20px 18px 26px;
+    background: radial-gradient(circle at 50% 25%, rgba(28, 36, 56, 0.55), rgba(9, 11, 16, 0.94));
+    overflow-y: auto;
+  }
+
+  #heroAnimCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+  }
+
+  .brand-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    margin-top: 6px;
+  }
+
+  .studio-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 16px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(230, 184, 76, 0.22), rgba(15, 18, 28, 0.88));
+    border: 1px solid rgba(230, 184, 76, 0.65);
+    box-shadow: 0 4px 20px rgba(230, 184, 76, 0.2);
+    font-family: 'Teko', 'Poppins', sans-serif;
+    letter-spacing: 2px;
+    font-size: 1.05rem;
+    color: var(--gold-bright);
+    text-transform: uppercase;
+  }
+
+  .game-title {
+    margin: 10px 0 4px;
+    font-size: clamp(1.7rem, 6.2vw, 2.6rem);
+    font-weight: 900;
+    line-height: 1.15;
+    letter-spacing: 0.4px;
+    text-shadow: 0 4px 18px rgba(0, 0, 0, 0.85);
+  }
+
+  .game-title .gold-part {
+    background: linear-gradient(90deg, #ffd97d, #e6b84c, #f6cf6c);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .game-subtitle {
+    margin: 0;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+  }
+
+  .wizard-card {
+    background: var(--panel-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--panel-border);
+    border-radius: 20px;
+    padding: 16px;
+    max-width: 520px;
+    width: 100%;
+    margin: auto;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65);
+  }
+
+  .step-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .step-tab {
+    padding: 8px 6px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .step-tab.active {
+    background: rgba(230, 184, 76, 0.18);
+    border-color: var(--gold);
+    color: var(--gold-bright);
+  }
+
+  .option-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .option-grid.two-col {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .choice-btn {
+    padding: 10px 8px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  .choice-btn.selected {
+    background: linear-gradient(135deg, rgba(230, 184, 76, 0.3), rgba(230, 184, 76, 0.1));
+    border-color: var(--gold);
+    color: var(--gold-bright);
+  }
+
+  .action-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .btn-primary {
+    flex: 1;
+    padding: 13px 16px;
+    border-radius: 14px;
+    border: none;
+    background: linear-gradient(135deg, #f3c65f, #d49e2a);
+    color: #11131a;
+    font-family: inherit;
+    font-size: 0.98rem;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(230, 184, 76, 0.35);
+  }
+
+  .btn-secondary {
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* Match / Game Screen */
+  #gameScreen {
+    position: fixed;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    background: #0b0e14;
+  }
+
+  #gameScreen.active {
+    display: flex;
+  }
+
+  /* Compact Broadcast Scoreboard */
+  .top-hud {
+    position: relative;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    background: linear-gradient(180deg, rgba(10, 13, 20, 0.96), rgba(10, 13, 20, 0.78));
+    border-bottom: 1px solid rgba(230, 184, 76, 0.28);
+  }
+
+  .score-box {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .team-tag {
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: var(--gold-bright);
+    letter-spacing: 0.4px;
+  }
+
+  .score-big {
+    font-family: 'Teko', 'Poppins', sans-serif;
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1;
+    color: #fff;
+  }
+
+  .overs-pill {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    background: rgba(255, 255, 255, 0.07);
+    padding: 3px 8px;
+    border-radius: 999px;
+  }
+
+  .hud-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    font-size: 1rem;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+
+  .canvas-wrap {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  #gameCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Centered UNTRACED STUDIOS Event Board */
+  #eventBanner {
+    position: absolute;
+    top: 46%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.85);
+    z-index: 25;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+    min-width: 220px;
+    max-width: 84vw;
+    padding: 10px 18px;
+    border-radius: 16px;
+    text-align: center;
+    background: rgba(11, 14, 22, 0.88);
+    backdrop-filter: blur(10px);
+    border: 1.5px solid rgba(230, 184, 76, 0.7);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+  }
+
+  #eventBanner.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  .banner-brand {
+    font-family: 'Teko', 'Poppins', sans-serif;
+    font-size: 0.78rem;
+    letter-spacing: 2px;
+    color: var(--gold);
+    text-transform: uppercase;
+  }
+
+  .banner-main {
+    font-family: 'Teko', 'Noto Sans Devanagari', sans-serif;
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.05;
+    color: #fff;
+    margin: 2px 0;
+  }
+
+  .banner-sub {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  /* Elevated Thumb-Friendly Controls */
+  .controls-dock {
+    position: relative;
+    z-index: 22;
+    padding: 8px 12px 34px;
+    background: linear-gradient(0deg, rgba(8, 10, 16, 0.98) 70%, rgba(8, 10, 16, 0.82));
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .timing-track {
+    height: 12px;
+    width: 100%;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .sweet-zone {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: linear-gradient(90deg, rgba(42, 157, 143, 0.45), rgba(255, 217, 125, 0.85), rgba(42, 157, 143, 0.45));
+  }
+
+  .timing-needle {
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    width: 6px;
+    border-radius: 4px;
+    background: #ffffff;
+    box-shadow: 0 0 10px #ffd97d;
+    left: 0%;
+  }
+
+  .bottom-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .shot-group {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    flex: 1;
+  }
+
+  .shot-btn {
+    padding: 12px 6px;
+    border-radius: 14px;
+    border: 1px solid rgba(230, 184, 76, 0.4);
+    background: rgba(26, 32, 46, 0.92);
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  }
+
+  .shot-btn:active {
+    transform: scale(0.96);
+    background: rgba(230, 184, 76, 0.25);
+  }
+
+  /* Elevated Right-Side RUN button */
+  #runBtn {
+    position: fixed;
+    right: 14px;
+    bottom: 118px;
+    z-index: 30;
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    border: 2px solid var(--gold-bright);
+    background: linear-gradient(145deg, #2a9d8f, #1b6b61);
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 900;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+    cursor: pointer;
+    display: none;
+  }
+
+  #runBtn.visible {
+    display: block;
+  }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(5, 7, 12, 0.82);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal-card {
+    width: 100%;
+    max-width: 440px;
+    background: #131824;
+    border: 1px solid var(--panel-border);
+    border-radius: 20px;
+    padding: 18px;
+    box-shadow: 0 16px 42px rgba(0, 0, 0, 0.8);
+  }
+
+  .modal-title {
+    margin: 0 0 10px;
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--gold-bright);
+  }
+
+  .player-pick-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 260px;
+    overflow-y: auto;
+    margin-bottom: 12px;
+  }
+
+  .pick-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.04);
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .pick-item:hover, .pick-item.active {
+    border-color: var(--gold);
+    background: rgba(230, 184, 76, 0.16);
+  }
+
+  .account-strip,.economy-card,.ad-slot{width:100%;max-width:520px;margin:8px auto 0;border:1px solid rgba(230,184,76,.28);border-radius:15px;background:rgba(12,16,25,.88);backdrop-filter:blur(10px);padding:10px 12px;display:flex;align-items:center;gap:10px}
+  .account-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}.account-copy strong{font-size:.86rem;color:#fff}.account-copy span,.economy-card small,.economy-card p,.ad-slot small{font-size:.68rem;color:var(--text-muted);line-height:1.35}.account-btn,.reward-btn{border:1px solid rgba(230,184,76,.55);border-radius:11px;background:#202b3b;color:#fff;padding:10px 11px;font:700 .72rem inherit;cursor:pointer}.account-btn[hidden]{display:none}.economy-card{justify-content:space-between}.economy-card>div{display:grid;gap:2px}.economy-card strong{font:700 1.6rem 'Teko',sans-serif;color:var(--gold-bright)}.economy-label{font-size:.65rem;letter-spacing:1.2px;color:var(--gold)}.reward-btn{background:linear-gradient(135deg,#f3c65f,#d49e2a);color:#11131a;border:0;font-weight:900}.reward-btn:disabled{opacity:.55;cursor:not-allowed}.economy-card p{margin:0;max-width:125px}.ad-slot{min-height:54px;justify-content:center;flex-direction:column;border-style:dashed;text-align:center}.ad-slot span{font-size:.65rem;letter-spacing:1.5px;color:var(--gold)}.ad-slot small{max-width:95%}.account-strip a,.ad-slot a{color:var(--gold-bright)}
+  @media(max-height:760px){#homeScreen{justify-content:flex-start;gap:6px;padding-top:12px}.brand-header{margin-top:0}.game-title{margin:5px 0 2px}.wizard-card{padding:12px}.account-strip,.economy-card,.ad-slot{margin-top:4px;padding:7px 9px}}
+
 </style>
 </head>
 <body>
-<canvas id="field"></canvas>
-<div class="top" id="top"><div class="scorebox"><small id="inningsLabel">1ST INNINGS</small><strong id="score">0/0</strong><small id="overs">0.0 OVERS</small></div><div class="pill" id="target">2 OVERS</div><div class="pill" id="turn">YOUR BATTING</div></div>
-<div class="bottom" id="batControls"><button data-shot="defend">DEFEND</button><button data-shot="drive">DRIVE</button><button class="gold" data-shot="loft">LOFT</button><button data-shot="pull">PULL</button></div>
-<div class="bottom" id="bowlControls"><button id="bowlBtn" class="gold">BOWL NEXT</button><button id="paceBtn">PACE: MED</button><button id="lineBtn">LINE: MIDDLE</button></div>
-<div id="message"></div>
-<div class="overlay" id="home"><div class="card"><div class="eyebrow">UNTRACED STUDIOS PRESENTS</div><h1>VILLAGE<br><span style="color:var(--gold)">CRICKET</span></h1><p class="muted">A proper village-ground match. Bat, bowl, defend your total and chase the target.</p><button class="gold" id="start">START MATCH</button><div class="mini">Mobile-first • 2D match engine • No ads connected</div></div></div>
-<div class="overlay" id="setup" style="display:none"><div class="card"><div class="eyebrow">MATCH DAY</div><h2>Set up your match</h2><label>YOUR TEAM<select id="teamA"><option>Jategaon XI</option><option>Shivneri Royals</option><option>Sahyadri Lions</option></select></label><label>OPPONENT<select id="teamB"><option>Deccan Strikers</option><option>Konkan Titans</option><option>Maratha XI</option></select></label><label>MATCH LENGTH<select id="oversSelect"><option value="2">2 overs — Quick match</option><option value="5">5 overs — Standard</option><option value="10">10 overs — Extended</option></select></label><button class="gold" id="tossStart">GO TO TOSS</button></div></div>
-<div class="overlay" id="toss" style="display:none"><div class="card"><div class="eyebrow">THE TOSS</div><h2>Call it right.</h2><p class="muted">Win the toss and choose whether to bat or bowl first.</p><div class="row"><button id="heads">HEADS</button><button id="tails">TAILS</button></div><div id="tossResult" class="muted"></div><div class="row" id="tossChoice" style="display:none"><button class="gold" id="batFirst">BAT FIRST</button><button id="bowlFirst">BOWL FIRST</button></div></div></div>
-<div class="overlay" id="result" style="display:none"><div class="card"><div class="eyebrow">FULL TIME</div><h1 id="resultTitle">MATCH OVER</h1><h2 id="resultScore"></h2><p class="muted" id="resultText"></p><button class="gold" id="again">PLAY AGAIN</button></div></div>
+
+  <!-- HOME SCREEN -->
+  <section id="homeScreen">
+    <canvas id="heroAnimCanvas"></canvas>
+
+    <header class="brand-header">
+      <div class="studio-badge">✦ UNTRACED STUDIOS ✦</div>
+      <h1 class="game-title">UNTRACED क्रिकेट <span class="gold-part">गावाकडचा तडका</span></h1>
+      <p class="game-subtitle">अस्सल गावाकडचा टेनिस-बॉल क्रिकेट थरार • 2D ॲनिमे स्टाईल</p>
+    </header>
+
+    <section class="account-strip" aria-label="Player account">
+      <div class="account-copy"><strong id="accountName">Guest Player</strong><span id="authStatus">Guest mode · progress saved on this device</span></div>
+      <button class="account-btn" id="googleSignInBtn" type="button">Continue with Google</button>
+      <button class="account-btn" id="googleSignOutBtn" type="button" hidden>Sign out</button>
+    </section>
+
+    <section class="economy-card" aria-label="Coins and ads">
+      <div><span class="economy-label">YOUR COINS</span><strong id="coinBalance">0</strong><small>In-game coins · no cash value</small></div>
+      <button class="reward-btn" id="watchAdBtn" type="button" disabled>WATCH AD · +50 COINS</button>
+      <p id="adStatus">Rewarded ads activate after Monetag approves the Telegram Mini App and provides its SDK tag.</p>
+    </section>
+    <div class="ad-slot" id="adSlot" aria-label="Advertisement slot"><span>ADVERTISEMENT</span><small>Publisher ad slot · shown only after an approved network tag is configured</small></div>
+
+    <div class="wizard-card">
+      <div class="step-tabs">
+        <div class="step-tab active" data-step="1" onclick="setStep(1)">१. मोड व ओव्हर्स</div>
+        <div class="step-tab" data-step="2" onclick="setStep(2)">२. टीम्स</div>
+        <div class="step-tab" data-step="3" onclick="setStep(3)">३. टॉस व खेळ</div>
+      </div>
+
+      <div id="step1Content">
+        <div class="option-grid">
+          <button class="choice-btn" data-diff="easy" onclick="selectDiff('easy')">सोपे</button>
+          <button class="choice-btn selected" data-diff="medium" onclick="selectDiff('medium')">मध्यम</button>
+          <button class="choice-btn" data-diff="hard" onclick="selectDiff('hard')">कठीण</button>
+        </div>
+        <div class="option-grid">
+          <button class="choice-btn" data-overs="2" onclick="selectOvers(2)">२ ओव्हर्स</button>
+          <button class="choice-btn selected" data-overs="3" onclick="selectOvers(3)">३ ओव्हर्स</button>
+          <button class="choice-btn" data-overs="5" onclick="selectOvers(5)">५ ओव्हर्स</button>
+        </div>
+        <div class="action-row">
+          <button class="btn-primary" onclick="setStep(2)">पुढे →</button>
+        </div>
+      </div>
+
+      <div id="step2Content" style="display:none;">
+        <div class="option-grid two-col" id="teamPresetsGrid"></div>
+        <div class="action-row">
+          <button class="btn-secondary" onclick="setStep(1)">← मागे</button>
+          <button class="btn-primary" onclick="setStep(3)">पुढे →</button>
+        </div>
+      </div>
+
+      <div id="step3Content" style="display:none;">
+        <p style="margin:0 0 10px;font-size:0.86rem;color:var(--text-muted);text-align:center;">दगड-टॉस (Dagad Toss) करा आणि सामना सुरू करा:</p>
+        <div class="option-grid two-col">
+          <button class="choice-btn selected" id="tossHeadsBtn" onclick="chooseToss('head')">दगड (HEAD)</button>
+          <button class="choice-btn" id="tossTailsBtn" onclick="chooseToss('tail')">पाटी (TAIL)</button>
+        </div>
+        <div class="action-row">
+          <button class="btn-secondary" onclick="setStep(2)">← मागे</button>
+          <button class="btn-primary" onclick="startMatchFromHome()">सामना सुरू करा ▶</button>
+        </div>
+      </div>
+    </div>
+
+    <div style="text-align:center;font-size:0.75rem;color:var(--text-muted);">
+      टप्पा पडल्यानंतर कॅच नाही • ३०-यार्ड सर्कल नियम लागू<br><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a>
+    </div>
+  </section>
+
+  <!-- GAME SCREEN -->
+  <main id="gameScreen">
+    <div class="top-hud">
+      <div class="score-box">
+        <span class="team-tag" id="hudBattingTeam">गावाकडचे XI</span>
+        <span class="score-big" id="hudScore">0/0</span>
+        <span class="overs-pill" id="hudOvers">0.0 (3)</span>
+      </div>
+      <div class="hud-right">
+        <span class="overs-pill" id="hudTarget" style="display:none;color:var(--gold-bright);"></span>
+        <button class="icon-btn" id="soundToggleBtn" onclick="toggleSound()" title="आवाज">🔊</button>
+        <button class="icon-btn" onclick="openPauseModal()" title="पॉज">⏸️</button>
+      </div>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="gameCanvas"></canvas>
+
+      <div id="eventBanner">
+        <div class="banner-brand">UNTRACED STUDIOS</div>
+        <div class="banner-main" id="bannerMain">SIX!</div>
+        <div class="banner-sub" id="bannerSub">उंच फटका!</div>
+      </div>
+    </div>
+
+    <button id="runBtn" onclick="triggerRun()">पळा!<br><span id="runCountLabel" style="font-size:0.7rem;">RUN</span></button>
+
+    <div class="controls-dock">
+      <div class="timing-track" id="timingTrack">
+        <div class="sweet-zone" id="sweetZone"></div>
+        <div class="timing-needle" id="timingNeedle"></div>
+      </div>
+      <div class="bottom-row" id="battingControls">
+        <div class="shot-group">
+          <button class="shot-btn" onclick="playShot('loft')">LOFT (उंच)</button>
+          <button class="shot-btn" onclick="playShot('stroke')">STROKE (फटका)</button>
+          <button class="shot-btn" onclick="playShot('placed')">PLACED (प्लेस)</button>
+        </div>
+      </div>
+      <div class="bottom-row" id="bowlingControls" style="display:none;">
+        <div class="shot-group">
+          <button class="shot-btn" onclick="setFieldPreset('attack')">अटॅकिंग</button>
+          <button class="shot-btn" onclick="setFieldPreset('balanced')">बॅलन्स्ड</button>
+          <button class="shot-btn" onclick="setFieldPreset('defensive')">डिफेन्सिव्ह</button>
+        </div>
+        <button class="btn-primary" style="flex:0 0 auto;padding:12px 16px;" onclick="bowlDelivery()">बॉल टाका</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- PAUSE MODAL -->
+  <div class="modal-backdrop" id="pauseModal">
+    <div class="modal-card">
+      <h3 class="modal-title">⏸️ सामना पॉज केला आहे</h3>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button class="btn-primary" onclick="resumeFromPause()">पुढे सुरू ठेवा (Resume)</button>
+        <button class="btn-secondary" onclick="restartCurrentMatch()">पुन्हा सुरू करा (Restart)</button>
+        <button class="btn-secondary" onclick="goHomeFromMatch()">होम स्क्रीनवर जा</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PLAYER SELECTION MODAL -->
+  <div class="modal-backdrop" id="selectModal">
+    <div class="modal-card">
+      <h3 class="modal-title" id="selectModalTitle">खेळाडू निवडा</h3>
+      <div class="player-pick-list" id="playerPickList"></div>
+      <button class="btn-primary" id="confirmPickBtn" onclick="confirmPlayerSelection()">निवड पक्की करा</button>
+    </div>
+  </div>
+
+  <!-- RESULT MODAL -->
+  <div class="modal-backdrop" id="resultModal">
+    <div class="modal-card" style="text-align:center;">
+      <div class="banner-brand" style="margin-bottom:4px;">UNTRACED STUDIOS</div>
+      <h3 class="modal-title" id="resultTitle">सामना संपला!</h3>
+      <p id="resultSummary" style="color:var(--text-main);font-size:0.92rem;margin:0 0 16px;"></p>
+      <div class="action-row">
+        <button class="btn-secondary" onclick="goHomeFromMatch()">होम</button>
+        <button class="btn-primary" onclick="restartCurrentMatch()">पुन्हा खेळा</button>
+      </div>
+    </div>
+  </div>
+
 <script>
-(()=>{
-"use strict";
-const $=id=>document.getElementById(id),canvas=$("field"),ctx=canvas.getContext("2d");
-const G={w:0,h:0,dpr:1,phase:"home",overs:2,innings:1,batting:true,runs:0,wickets:0,balls:0,target:0,firstTotal:0,ball:null,shot:null,pace:5,line:0,particles:[],messageTimer:0,shake:0,teams:["Jategaon XI","Deccan Strikers"]};
-const rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function resize(){G.w=innerWidth;G.h=innerHeight;G.dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(G.w*G.dpr);canvas.height=Math.round(G.h*G.dpr);ctx.setTransform(G.dpr,0,0,G.dpr,0,0)}
-addEventListener("resize",resize);resize();
-function msg(s){$("message").textContent=s;$("message").style.display="block";clearTimeout(G.messageTimer);G.messageTimer=setTimeout(()=>$("message").style.display="none",1250)}
-function hud(){ $("score").textContent=G.runs+"/"+G.wickets;$("overs").textContent=Math.floor(G.balls/6)+"."+(G.balls%6)+" / "+G.overs+" OVERS";$("inningsLabel").textContent=G.innings===1?"1ST INNINGS":"2ND INNINGS";$("target").textContent=G.target?"TARGET "+G.target:G.overs+" OVERS";$("turn").textContent=G.batting?"YOUR BATTING":"YOUR BOWLING"}
-function controls(){ $("top").style.display="flex";$("batControls").style.display=G.batting?"flex":"none";$("bowlControls").style.display=G.batting?"none":"flex";hud()}
-function hideOverlays(){["home","setup","toss","result"].forEach(x=>$(x).style.display="none")}
-function startMatch(bat){hideOverlays();G.innings=1;G.batting=bat;G.runs=0;G.wickets=0;G.balls=0;G.target=0;G.firstTotal=0;G.phase="ready";controls();msg(bat?"YOU ARE BATTING":"YOU ARE BOWLING");}
-function nextInnings(){G.firstTotal=G.runs;G.target=G.firstTotal+1;G.innings=2;G.runs=0;G.wickets=0;G.balls=0;G.batting=!G.batting;G.phase="ready";controls();msg("INNINGS BREAK — TARGET "+G.target)}
-function endMatch(){G.phase="end";$("top").style.display="none";$("batControls").style.display="none";$("bowlControls").style.display="none";$("resultTitle").textContent=G.runs>=G.target?"VICTORY!":G.runs===G.firstTotal?"MATCH TIED":"MATCH OVER";$("resultScore").textContent=G.runs+"/"+G.wickets+"  •  "+Math.floor(G.balls/6)+"."+(G.balls%6);$("resultText").textContent=G.runs>=G.target?"Brilliant chase. You reached the target.":"The innings are complete. Reset and take on the next match."; $("result").style.display="flex"}
-function checkEnd(){if(G.innings===2&&G.runs>=G.target){endMatch();return}if(G.wickets>=10||G.balls>=G.overs*6){if(G.innings===1)nextInnings();else endMatch();return}G.phase="ready";hud()}
-function delivery(){if(G.phase!=="ready")return;G.phase="flight";G.ball={x:0,y:.12,z:0,vx:rand(-.22,.22),vy:0,vz:rand(.58,.72),hit:false,bounce:false,age:0};G.shot=null;if(G.batting)msg("WATCH THE BALL!");else msg("DELIVERY!")}
-function bowl(){if(G.batting||G.phase!=="ready")return;delivery()}
-function hit(type){if(!G.batting||G.phase!=="flight"||!G.ball||G.ball.hit)return;const b=G.ball,dist=Math.abs(b.z-.68),timing=clamp(1-dist/.42,0,1),base={defend:1,drive:3,loft:4,pull:2}[type];b.hit=true;G.shot=type;const clean=timing>.62;let power=type==="defend"?.23:(.42+timing*.55);if(type==="loft")b.vy=.47+timing*.2;else b.vy=.16+timing*.12;b.vz=-(power);b.vx=(type==="pull"?-1:1)*(.12+Math.random()*.28);b.runs=clean?base+(type==="drive"?1:0):Math.max(0,base-1);b.clean=clean;msg(clean?"MIDDLE OF THE BAT!":timing>.25?"DECENT CONTACT":"MISTIMED!")}
-function resolve(runs,wicket=false){if(G.phase==="resolve"||G.phase==="end")return;G.phase="resolve";G.runs+=runs;if(wicket)G.wickets++;G.balls++;hud();if(wicket)msg("WICKET!");else msg(runs===0?"DOT BALL":runs+" RUN"+(runs===1?"":"S"));setTimeout(checkEnd,950)}
-function opponentShot(){const b=G.ball;b.hit=true;b.vz=-rand(.4,.68);b.vx=rand(-.35,.35);b.vy=rand(.2,.48);b.runs=Math.random()<.2?0:Math.random()<.62?1:Math.random()<.82?2:4;b.clean=true}
-$("start").onclick=()=>{$("home").style.display="none";$("setup").style.display="flex"};
-$("tossStart").onclick=()=>{G.overs=Number($("oversSelect").value);G.teams=[$("teamA").value,$("teamB").value];$("setup").style.display="none";$("toss").style.display="flex"};
-function toss(c){const win=Math.random()<.5;$("tossResult").textContent=win?"You won the toss! Choose your innings.":"Opponent won the toss and chose to bat. You bowl first.";if(win)$("tossChoice").style.display="flex";else setTimeout(()=>startMatch(false),1100)}
-$("heads").onclick=()=>toss("heads");$("tails").onclick=()=>toss("tails");$("batFirst").onclick=()=>startMatch(true);$("bowlFirst").onclick=()=>startMatch(false);
-$("bowlBtn").onclick=bowl;$("paceBtn").onclick=()=>{G.pace=G.pace===5?7:G.pace===7?3:5;$("paceBtn").textContent="PACE: "+(G.pace===7?"FAST":G.pace===3?"SLOW":"MED")};
-$("lineBtn").onclick=()=>{G.line=(G.line+1)%3;$("lineBtn").textContent="LINE: "+["MIDDLE","OFF","LEG"][G.line]};
-document.querySelectorAll("[data-shot]").forEach(b=>b.onclick=()=>hit(b.dataset.shot));$("again").onclick=()=>{hideOverlays();$("top").style.display="none";$("home").style.display="flex";G.phase="home"};
-function rounded(x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke()}}
-function drawGround(t){const w=G.w,h=G.h,cx=w/2,cy=h*.49,scale=Math.min(w/390,h/760);
-ctx.fillStyle="#101c17";ctx.fillRect(0,0,w,h);
-let sky=ctx.createLinearGradient(0,0,0,h*.36);sky.addColorStop(0,"#172e32");sky.addColorStop(1,"#7d9b75");ctx.fillStyle=sky;ctx.fillRect(0,0,w,h*.36);
-for(let i=0;i<12;i++){let x=(i/11)*w;ctx.fillStyle=i%2?"#263b30":"#314b38";ctx.fillRect(x,h*.23,Math.max(2,w/12),h*.08)}
-ctx.fillStyle="#193b29";ctx.beginPath();ctx.ellipse(cx,cy,w*.49,h*.43,0,0,Math.PI*2);ctx.fill();
-ctx.strokeStyle="#d4c58a";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(cx,cy,w*.455,h*.395,0,0,Math.PI*2);ctx.stroke();
-for(let i=0;i<34;i++){let a=i/34*Math.PI*2;let x=cx+Math.cos(a)*w*.47,y=cy+Math.sin(a)*h*.4;ctx.fillStyle=i%2?"#31573a":"#416b42";ctx.beginPath();ctx.arc(x,y,rand(4,8)*scale,0,7);ctx.fill()}
-ctx.fillStyle="#4d7541";ctx.beginPath();ctx.ellipse(cx,cy,w*.36,h*.31,0,0,Math.PI*2);ctx.fill();
-for(let i=0;i<7;i++){ctx.fillStyle=i%2?"#527d45":"#47713e";ctx.fillRect(cx-w*.31+i*w*.09,cy-h*.29,w*.045,h*.58)}
-ctx.fillStyle="#b79a6b";ctx.beginPath();ctx.moveTo(cx-w*.075,cy-h*.3);ctx.lineTo(cx+w*.075,cy-h*.3);ctx.lineTo(cx+w*.055,cy+h*.3);ctx.lineTo(cx-w*.055,cy+h*.3);ctx.closePath();ctx.fill();
-ctx.strokeStyle="#eee0b4";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx-w*.07,cy-h*.24);ctx.lineTo(cx+w*.07,cy-h*.24);ctx.moveTo(cx-w*.06,cy+h*.24);ctx.lineTo(cx+w*.06,cy+h*.24);ctx.stroke();
-for(const z of [-.24,.24]){let yy=cy+z*h;for(let i=-1;i<=1;i++){ctx.fillStyle="#f2ead7";ctx.fillRect(cx+i*5*scale,yy-10*scale,2.5*scale,20*scale)}}
-for(let i=0;i<10;i++){let a=i/10*Math.PI*2;let x=cx+Math.cos(a)*w*.29,y=cy+Math.sin(a)*h*.25;drawPlayer(x,y,scale,i===2?"#b65b3b":"#d1a34f",.75)}
-drawPlayer(cx,cy+h*.205,scale,"#e5bd65",1.05);drawPlayer(cx,cy-h*.22,scale,"#bd5740",.95);
-ctx.fillStyle="#e7d5a4";ctx.font="800 10px system-ui";ctx.textAlign="center";ctx.fillText("VILLAGE PREMIER GROUND",cx,cy-h*.365)}
-function drawPlayer(x,y,s,color,k){ctx.save();ctx.translate(x,y);ctx.scale(s*k,s*k);ctx.fillStyle="#0005";ctx.beginPath();ctx.ellipse(0,12,8,3,0,0,7);ctx.fill();ctx.strokeStyle="#19241d";ctx.lineWidth=5;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-3,5);ctx.lineTo(-5,13);ctx.moveTo(3,5);ctx.lineTo(5,13);ctx.stroke();ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(-7,-8,14,17,4);ctx.fill();ctx.fillStyle="#a96f4d";ctx.beginPath();ctx.arc(0,-13,5.5,0,7);ctx.fill();ctx.restore()}
-function drawBall(){if(!G.ball)return;const b=G.ball,cx=G.w/2,cy=G.h*.49;let x=cx+b.x*G.w*.52,y=cy-b.z*G.h*.48-b.y*G.h*.17;ctx.fillStyle="#0006";ctx.beginPath();ctx.ellipse(x,y+8,7,3,0,0,7);ctx.fill();ctx.fillStyle="#bd342c";ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill();ctx.strokeStyle="#f4d5c9";ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,3,-1,1);ctx.stroke()}
-function frame(t){requestAnimationFrame(frame);const dt=Math.min(.04,(t-(G.last||t))/1000);G.last=t;drawGround(t);if(G.ball&&["flight","resolve"].includes(G.phase)){const b=G.ball;b.age+=dt;if(!b.hit){b.z+=b.vz*dt*1.4;b.x+=b.vx*dt;if(G.batting&&b.z>.55&&b.z<.83&&G.phase==="flight"){b.vz*=.95}if(!G.batting&&b.z>.7){if(Math.random()<.012)opponentShot()}}
-else{b.z+=b.vz*dt*1.6;b.x+=b.vx*dt;b.y=Math.max(0,b.y+b.vy*dt);b.vy-=1.25*dt;if(b.y===0)b.vy=Math.abs(b.vy)*.25}
-if(!b.hit&&b.z>1.1){if(G.batting)resolve(0,false);else{const wicket=Math.random()<.18;resolve(wicket?0:Math.random()<.65?1:2,wicket)}}
-if(b.hit&&(b.z<-.7||Math.abs(b.x)>1.1||b.age>2.8)){let runs=b.runs||0;if(b.clean&&Math.abs(b.x)>.78)runs=4;if(b.y>.48&&Math.abs(b.x)>.7)runs=6;resolve(runs,false)}
-drawBall()}
-if(G.phase==="ready"&&G.ball===null){ctx.fillStyle="#f1e4bc";ctx.font="700 12px system-ui";ctx.textAlign="center";ctx.fillText(G.batting?"TAP BOWL NEXT TO FACE A DELIVERY":"SET YOUR LINE & BOWL",G.w/2,G.h*.79)}
-}
-requestAnimationFrame(frame);
+(function() {
+  const STORAGE_KEY = 'untraced_village_cricket_v1';
+
+  const defaultTeams = [
+    {
+      id: 'gavkade',
+      name: 'गावाकडचे XI',
+      players: [
+        { name: 'अजिंक्य', role: 'Bat', style: 'fast' },
+        { name: 'रोहन', role: 'Bat', style: 'spin' },
+        { name: 'सौरभ', role: 'Bowl', style: 'fast' },
+        { name: 'प्रतीक', role: 'All', style: 'swing' },
+        { name: 'निखिल', role: 'Bowl', style: 'spin' }
+      ]
+    },
+    {
+      id: 'wadekar',
+      name: 'वाडेकर योद्धे',
+      players: [
+        { name: 'विराज', role: 'Bat', style: 'swing' },
+        { name: 'सिद्धेश', role: 'Bat', style: 'fast' },
+        { name: 'आदित्य', role: 'Bowl', style: 'fast' },
+        { name: 'महेश', role: 'All', style: 'spin' },
+        { name: 'करण', role: 'Bowl', style: 'swing' }
+      ]
+    }
+  ];
+
+  let state = {
+    diff: 'medium',
+    oversLimit: 3,
+    tossCall: 'head',
+    userTeamIdx: 0,
+    oppTeamIdx: 1,
+    soundOn: true,
+    paused: false,
+    overBreak: false,
+    innings: 1,
+    target: null,
+    userIsBatting: true,
+    runs: 0,
+    wickets: 0,
+    ballsInOver: 0,
+    completedOvers: 0,
+    strikerIdx: 0,
+    nonStrikerIdx: 1,
+    usedBatters: [0, 1],
+    bowlerIdx: 2,
+    runsThisBall: 0,
+    ballInFlight: false,
+    ballHasBounced: false,
+    aiShotTaken: false,
+    runningBetweenWickets: false,
+    completedRunsOnBall: 0,
+    runProgress: 0,
+    fieldPreset: 'balanced',
+    pendingSelectionType: null,
+    selectedCandidateIdx: null,
+    ball: { x: 0.5, y: 0.25, z: 0, vx: 0, vy: 0, vz: 0, swing: 0, spin: 0, trail: [] },
+    timingPos: 0,
+    timingDir: 1
+  };
+
+  let fielders = [];
+  let animFrameId = null;
+  let heroAnimId = null;
+  let autoDeliveryTimer = null;
+  let adPreviousSound = null;
+  window.pauseForAd = function() {
+    if (adPreviousSound === null) adPreviousSound = state.soundOn;
+    state.paused = true;
+    state.soundOn = false;
+  };
+  window.resumeAfterAd = function() {
+    state.paused = false;
+    if (adPreviousSound !== null) state.soundOn = adPreviousSound;
+    adPreviousSound = null;
+  };
+
+  // Web Audio API SFX + Marathi Speech ("रन कम्प्लीट")
+  let audioCtx = null;
+  function getAudioCtx() {
+    if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playTone(freq, duration, type = 'triangle', gainVal = 0.12) {
+    if (!state.soundOn) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    gain.gain.setValueAtTime(gainVal, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + duration);
+  }
+
+  function speakMarathi(text) {
+    if (!state.soundOn || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'mr-IN';
+      utter.rate = 1.05;
+      window.speechSynthesis.speak(utter);
+    } catch (_) {}
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        diff: state.diff,
+        oversLimit: state.oversLimit,
+        userTeamIdx: state.userTeamIdx,
+        oppTeamIdx: state.oppTeamIdx,
+        soundOn: state.soundOn
+      }));
+    } catch (_) {}
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (saved.diff) state.diff = saved.diff;
+      if (saved.oversLimit) state.oversLimit = saved.oversLimit;
+      if (typeof saved.userTeamIdx === 'number') state.userTeamIdx = saved.userTeamIdx;
+      if (typeof saved.oppTeamIdx === 'number') state.oppTeamIdx = saved.oppTeamIdx;
+      if (typeof saved.soundOn === 'boolean') state.soundOn = saved.soundOn;
+    } catch (_) {}
+  }
+
+  // Animated 2D Home Screen Canvas
+  function startHeroAnimation() {
+    const canvas = document.getElementById('heroAnimCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    let t = 0;
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    function drawFrame() {
+      t += 0.025;
+      const w = canvas.width;
+      const h = canvas.height;
+
+      const sky = ctx.createLinearGradient(0, 0, 0, h * 0.68);
+      sky.addColorStop(0, '#0d1322');
+      sky.addColorStop(0.55, '#271e38');
+      sky.addColorStop(1, '#b86b28');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+
+      // Golden sunset sun
+      const sunX = w * 0.5;
+      const sunY = h * 0.44;
+      const sunGrad = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, Math.min(w, h) * 0.28);
+      sunGrad.addColorStop(0, 'rgba(255, 224, 130, 0.95)');
+      sunGrad.addColorStop(0.4, 'rgba(235, 145, 52, 0.4)');
+      sunGrad.addColorStop(1, 'rgba(235, 145, 52, 0)');
+      ctx.fillStyle = sunGrad;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, Math.min(w, h) * 0.28, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Village farmland ground
+      const ground = ctx.createLinearGradient(0, h * 0.58, 0, h);
+      ground.addColorStop(0, '#1e3a24');
+      ground.addColorStop(1, '#0b140d');
+      ctx.fillStyle = ground;
+      ctx.fillRect(0, h * 0.58, w, h * 0.42);
+
+      // Animated 2D cel-shaded batsman swinging bat
+      const bx = w * 0.36;
+      const by = h * 0.68;
+      const swingAngle = -0.75 + Math.sin(t * 2.2) * 0.85;
+
+      ctx.save();
+      ctx.translate(bx, by);
+      // Shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath();
+      ctx.ellipse(0, 26, 26, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Legs
+      ctx.strokeStyle = '#1d263b';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-4, 4); ctx.lineTo(-11, 24);
+      ctx.moveTo(4, 4); ctx.lineTo(11, 24);
+      ctx.stroke();
+
+      // Jersey
+      ctx.fillStyle = '#e6b84c';
+      ctx.beginPath();
+      ctx.roundRect(-10, -22, 20, 28, 6);
+      ctx.fill();
+
+      // Head & Cap
+      ctx.fillStyle = '#f1c27d';
+      ctx.beginPath();
+      ctx.arc(0, -32, 9, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Bat swing
+      ctx.save();
+      ctx.translate(6, -14);
+      ctx.rotate(swingAngle);
+      ctx.fillStyle = '#8d5524';
+      ctx.fillRect(-3, 0, 6, 8);
+      ctx.fillStyle = '#e3b062';
+      ctx.fillRect(-5, 8, 10, 26);
+      ctx.restore();
+      ctx.restore();
+
+      // Flying anime ball with golden arc
+      const ballProg = (Math.sin(t * 2.2) + 1) * 0.5;
+      const ballX = bx + 35 + ballProg * (w * 0.45);
+      const ballY = by - 35 - Math.sin(ballProg * Math.PI) * (h * 0.25);
+
+      ctx.strokeStyle = 'rgba(255, 217, 125, 0.55)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(ballX, ballY, 7, 0, Math.PI * 2);
+      ctx.fillStyle = '#ff4d4d';
+      ctx.fill();
+      ctx.stroke();
+
+      heroAnimId = requestAnimationFrame(drawFrame);
+    }
+    drawFrame();
+  }
+
+  // Wizard UI
+  window.setStep = function(step) {
+    document.querySelectorAll('.step-tab').forEach(tab => {
+      tab.classList.toggle('active', Number(tab.dataset.step) === step);
+    });
+    document.getElementById('step1Content').style.display = step === 1 ? 'block' : 'none';    document.getElementById('step2Content').style.display = step === 2 ? 'block' : 'none';
+    document.getElementById('step3Content').style.display = step === 3 ? 'block' : 'none';
+    if (step === 2) renderTeamChoices();
+  };
+
+  window.selectDiff = function(d) {
+    state.diff = d;
+    document.querySelectorAll('[data-diff]').forEach(b => b.classList.toggle('selected', b.dataset.diff === d));
+    updateTimingSweetSpot();
+    saveState();
+  };
+
+  window.selectOvers = function(o) {
+    state.oversLimit = o;
+    document.querySelectorAll('[data-overs]').forEach(b => b.classList.toggle('selected', Number(b.dataset.overs) === o));
+    saveState();
+  };
+
+  window.chooseToss = function(side) {
+    state.tossCall = side;
+    document.getElementById('tossHeadsBtn').classList.toggle('selected', side === 'head');
+    document.getElementById('tossTailsBtn').classList.toggle('selected', side === 'tail');
+  };
+
+  function renderTeamChoices() {
+    const grid = document.getElementById('teamPresetsGrid');
+    grid.innerHTML = '';
+    defaultTeams.forEach((team, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn' + (state.userTeamIdx === idx ? ' selected' : '');
+      btn.textContent = team.name;
+      btn.onclick = () => {
+        state.userTeamIdx = idx;
+        state.oppTeamIdx = idx === 0 ? 1 : 0;
+        saveState();
+        renderTeamChoices();
+      };
+      grid.appendChild(btn);
+    });
+  }
+
+  function updateTimingSweetSpot() {
+    const zone = document.getElementById('sweetZone');
+    if (!zone) return;
+    const widths = { easy: 34, medium: 22, hard: 14 };
+    const w = widths[state.diff] || 22;
+    zone.style.width = w + '%';
+    zone.style.left = (50 - w / 2) + '%';
+  }
+
+  function showBanner(mainText, subText, duration = 1500) {
+    const banner = document.getElementById('eventBanner');
+    document.getElementById('bannerMain').textContent = mainText;
+    document.getElementById('bannerSub').textContent = subText;
+    banner.classList.add('show');
+    clearTimeout(showBanner._timer);
+    showBanner._timer = setTimeout(() => {
+      banner.classList.remove('show');
+    }, duration);
+  }
+
+  // Strict 30-Yard Circle Fielding Presets (max 5 outside on defensive, max 6 inside on attack)
+  const fieldingPresets = {
+    attack: [
+      { x: 0.34, y: 0.42 }, { x: 0.66, y: 0.42 },
+      { x: 0.28, y: 0.56 }, { x: 0.72, y: 0.56 },
+      { x: 0.36, y: 0.72 }, { x: 0.64, y: 0.72 },
+      { x: 0.20, y: 0.24 }, { x: 0.80, y: 0.24 }
+    ],
+    balanced: [
+      { x: 0.35, y: 0.44 }, { x: 0.65, y: 0.44 },
+      { x: 0.30, y: 0.64 }, { x: 0.70, y: 0.64 },
+      { x: 0.14, y: 0.26 }, { x: 0.86, y: 0.26 },
+      { x: 0.16, y: 0.80 }, { x: 0.84, y: 0.80 }
+    ],
+    defensive: [
+      { x: 0.38, y: 0.48 }, { x: 0.62, y: 0.48 },
+      { x: 0.50, y: 0.68 },
+      { x: 0.12, y: 0.22 }, { x: 0.88, y: 0.22 },
+      { x: 0.10, y: 0.52 }, { x: 0.90, y: 0.52 },
+      { x: 0.18, y: 0.84 }
+    ]
+  };
+
+  function initFielders() {
+    const targets = fieldingPresets[state.fieldPreset] || fieldingPresets.balanced;
+    fielders = targets.map((pt, i) => ({
+      id: i,
+      x: pt.x,
+      y: pt.y,
+      tx: pt.x,
+      ty: pt.y
+    }));
+  }
+
+  window.setFieldPreset = function(preset) {
+    state.fieldPreset = preset;
+    const targets = fieldingPresets[preset] || fieldingPresets.balanced;
+    targets.forEach((pt, i) => {
+      if (fielders[i]) {
+        fielders[i].tx = pt.x;
+        fielders[i].ty = pt.y;
+      }
+    });
+    const labels = { attack: 'अटॅकिंग फिल्ड', balanced: 'बॅलन्स्ड फिल्ड', defensive: 'डिफेन्सिव्ह फिल्ड' };
+    showBanner(labels[preset] || 'फिल्ड बदलले', '३०-यार्ड नियमानुसार स्थिती', 1100);
+  };
+
+  window.startMatchFromHome = async function() {
+    if (window.requestGameDistributionAd) { try { await window.requestGameDistributionAd(); } catch (_) {} }
+    if (heroAnimId) cancelAnimationFrame(heroAnimId);
+    const tossResult = Math.random() < 0.5 ? 'head' : 'tail';
+    const tossWon = tossResult === state.tossCall;
+    state.innings = 1;
+    state.target = null;
+    state.runs = 0;
+    state.wickets = 0;
+    state.completedOvers = 0;
+    state.ballsInOver = 0;
+    state.strikerIdx = 0;
+    state.nonStrikerIdx = 1;
+    state.usedBatters = [0, 1];
+    state.bowlerIdx = 2;
+    state.userIsBatting = tossWon;
+    state.paused = false;
+    state.overBreak = false;
+    state.ballInFlight = false;
+    state.aiShotTaken = false;
+    state.runningBetweenWickets = false;
+    state.completedRunsOnBall = 0;
+    state.runProgress = 0;
+
+    initFielders();
+    resetBallToBowler();
+    updateHud();
+    syncControlsVisibility();
+
+    document.getElementById('homeScreen').style.display = 'none';
+    document.getElementById('gameScreen').classList.add('active');
+    showBanner(tossWon ? 'टॉस जिंकला!' : 'टॉस हरला!', tossWon ? 'प्रथम फलंदाजी' : 'प्रथम गोलंदाजी', 1600);
+
+    if (!animFrameId) {
+      gameLoop();
+    }
+  };
+
+  function resetBallToBowler() {
+    clearTimeout(autoDeliveryTimer);
+    state.ballInFlight = false;
+    state.ballHasBounced = false;
+    state.runningBetweenWickets = false;
+    state.completedRunsOnBall = 0;
+    state.runProgress = 0;
+    state.ball = { x: 0.5, y: 0.24, z: 12, vx: 0, vy: 0, vz: 0, swing: 0, spin: 0, trail: [] };
+    document.getElementById('runBtn').classList.remove('visible');
+    // When the player is batting, the opponent delivers automatically.
+    if (state.userIsBatting) {
+      const attemptAutoDelivery = () => {
+        const game = document.getElementById('gameScreen');
+        const selectionOpen = document.getElementById('selectModal').classList.contains('open');
+        if (!state.userIsBatting || state.overBreak || state.ballInFlight) return;
+        if (state.paused || selectionOpen || !game.classList.contains('active')) {
+          autoDeliveryTimer = setTimeout(attemptAutoDelivery, 400);
+          return;
+        }
+        bowlDelivery();
+      };
+      autoDeliveryTimer = setTimeout(attemptAutoDelivery, 900);
+    }
+  }
+
+  function syncControlsVisibility() {
+    const batCtrl = document.getElementById('battingControls');
+    const bowlCtrl = document.getElementById('bowlingControls');
+    if (state.userIsBatting) {
+      batCtrl.style.display = 'flex';
+      bowlCtrl.style.display = 'none';
+    } else {
+      batCtrl.style.display = 'none';
+      bowlCtrl.style.display = 'flex';
+    }
+  }
+
+  function updateHud() {
+    const batTeam = state.userIsBatting ? defaultTeams[state.userTeamIdx] : defaultTeams[state.oppTeamIdx];
+    document.getElementById('hudBattingTeam').textContent = batTeam.name;
+    document.getElementById('hudScore').textContent = `${state.runs}/${state.wickets}`;
+    document.getElementById('hudOvers').textContent = `${state.completedOvers}.${state.ballsInOver} (${state.oversLimit})`;
+    document.getElementById('soundToggleBtn').textContent = state.soundOn ? '🔊' : '🔇';
+
+    const targetEl = document.getElementById('hudTarget');
+    if (state.innings === 2 && state.target !== null) {
+      targetEl.style.display = 'inline-block';
+      targetEl.textContent = `टार्गेट: ${state.target}`;
+    } else {
+      targetEl.style.display = 'none';
+    }
+  }
+
+  // Bowling & Batting
+  window.bowlDelivery = function() {
+    if (state.ballInFlight || state.overBreak || state.paused) return;
+    const bowlTeam = state.userIsBatting ? defaultTeams[state.oppTeamIdx] : defaultTeams[state.userTeamIdx];
+    const bowler = bowlTeam.players[state.bowlerIdx % bowlTeam.players.length];
+
+    const speedMap = { easy: 0.0085, medium: 0.0115, hard: 0.0145 };
+    const vySpeed = speedMap[state.diff] || 0.0115;
+
+    // Keep swing/spin strictly inside pitch width (0.43 to 0.57)
+    let swingVal = 0;
+    let spinVal = 0;
+    if (bowler.style === 'swing') swingVal = (Math.random() < 0.5 ? -1 : 1) * 0.00022;
+    if (bowler.style === 'spin') spinVal = (Math.random() < 0.5 ? -1 : 1) * 0.00025;
+
+    state.ballInFlight = true;
+    state.ballHasBounced = false;
+    state.aiShotTaken = false;
+    state.runsThisBall = 0;
+    state.ball = {
+      x: 0.5 + (Math.random() - 0.5) * 0.04,
+      y: 0.24,
+      z: 14,
+      vx: (Math.random() - 0.5) * 0.0012,
+      vy: vySpeed,
+      vz: -0.35,
+      swing: swingVal,
+      spin: spinVal,
+      trail: []
+    };
+    playTone(220, 0.12, 'sine', 0.1);
+  };
+
+  window.playShot = function(shotType) {
+    if (state.paused || state.overBreak) return;
+    if (!state.ballInFlight) {
+      showBanner('बॉलची वाट पाहा', 'बॉलरकडून डिलिव्हरी येत आहे', 900);
+      return;
+    }
+
+    // Timing accuracy from needle (center is 50)
+    const diffFromCenter = Math.abs(state.timingPos - 50);
+    const sweetHalf = { easy: 17, medium: 11, hard: 7 }[state.diff] || 11;
+
+    // Check if ball is near striker zone (y between 0.66 and 0.86)
+    if (state.ball.y < 0.62 || state.ball.y > 0.90) {
+      showBanner('चुका!', 'बॉल जवळ आल्यावर फटका मारा', 950);
+      return;
+    }
+
+    const isSweet = diffFromCenter <= sweetHalf;
+    const isGood = diffFromCenter <= sweetHalf * 1.8;
+
+    let vxDir = 0;
+    let vyPower = -0.014;
+    let vzPower = 0.75;
+
+    if (shotType === 'loft') {
+      vxDir = (Math.random() < 0.5 ? -1 : 1) * (isSweet ? 0.014 : 0.009);
+      vyPower = isSweet ? -0.018 : -0.012;
+      vzPower = isSweet ? 1.45 : 0.85;
+    } else if (shotType === 'stroke') {
+      vxDir = (Math.random() < 0.5 ? -1 : 1) * (isSweet ? 0.012 : 0.007);
+      vyPower = isSweet ? -0.015 : -0.010;
+      vzPower = isGood ? 0.55 : 0.25;
+    } else {
+      // PLACED
+      vxDir = (Math.random() < 0.5 ? -1 : 1) * 0.0065;
+      vyPower = -0.0085;
+      vzPower = 0.22;
+    }
+
+    // Edge / wicket chance on poor timing
+    if (!isGood && Math.random() < 0.28) {
+      state.ball.vx = (Math.random() - 0.5) * 0.004;
+      state.ball.vy = 0.007;
+      state.ball.vz = 0.1;
+      playTone(130, 0.25, 'sawtooth', 0.14);
+      return;
+    }
+
+    state.ball.vx = vxDir;
+    state.ball.vy = vyPower;
+    state.ball.vz = vzPower;
+    state.ball.swing = 0;
+    state.ball.spin = 0;
+    playTone(isSweet ? 540 : 380, 0.14, 'triangle', 0.15);
+
+    if (state.userIsBatting) {
+      document.getElementById('runBtn').classList.add('visible');
+    }
+  };
+
+  // Running between wickets: completes full run without stopping mid-pitch
+  window.triggerRun = function() {
+    if (!state.ballInFlight || state.paused || state.overBreak) return;
+    if (!state.runningBetweenWickets) {
+      state.runningBetweenWickets = true;
+      state.runProgress = 0;
+    }
+  };
+
+  function completeOneRun() {
+    state.completedRunsOnBall += 1;
+    state.runs += 1;
+    // Swap striker & non-striker on odd run
+    const tmp = state.strikerIdx;
+    state.strikerIdx = state.nonStrikerIdx;
+    state.nonStrikerIdx = tmp;
+
+    updateHud();
+    showBanner('रन कम्प्लीट', `${state.completedRunsOnBall} रन पूर्ण झाले`, 1100);
+    speakMarathi('रन कम्प्लीट');
+    playTone(620, 0.12, 'sine', 0.12);
+    checkTargetChase();
+  }
+
+  function registerWicket(reason) {
+    state.wickets += 1;
+    state.ballInFlight = false;
+    state.runningBetweenWickets = false;
+    document.getElementById('runBtn').classList.remove('visible');
+    updateHud();
+    showBanner('OUT!', reason || 'बॅट्समन बाद!', 1700);
+    playTone(140, 0.35, 'sawtooth', 0.16);
+
+    const batTeam = state.userIsBatting ? defaultTeams[state.userTeamIdx] : defaultTeams[state.oppTeamIdx];
+    const maxWickets = batTeam.players.length - 1;
+    if (state.wickets >= maxWickets) {
+      endInnings('सर्व गडी बाद!');
+      return;
+    }
+
+    advanceBallCount(false);
+    if (state.innings === 2 && state.target !== null && state.runs >= state.target) return;
+
+    if (state.userIsBatting) {
+      openPlayerSelectModal('batter');
+    } else {
+      const nextIdx = state.usedBatters.length % batTeam.players.length;
+      state.strikerIdx = nextIdx;
+      state.usedBatters.push(nextIdx);
+    }
+  }
+
+  function advanceBallCount(isBoundary) {
+    if (state.innings === 2 && state.target !== null && state.runs >= state.target) {
+      endInnings('लक्ष्य पूर्ण! विजय झाला!');
+      return;
+    }
+
+    state.ballsInOver += 1;
+    if (state.ballsInOver >= 6) {
+      state.ballsInOver = 0;
+      state.completedOvers += 1;
+      updateHud();
+
+      if (state.completedOvers >= state.oversLimit) {
+        endInnings('ओव्हर्स पूर्ण!');
+        return;
+      }
+
+      // 5.5s Over Break with bowler & strike swap
+      startOverBreak();
+    } else {
+      updateHud();
+      resetBallToBowler();
+    }
+  }
+
+  function startOverBreak() {
+    state.overBreak = true;
+    state.ballInFlight = false;
+    state.runningBetweenWickets = false;
+    document.getElementById('runBtn').classList.remove('visible');
+
+    // Swap strike at over end
+    const tmp = state.strikerIdx;
+    state.strikerIdx = state.nonStrikerIdx;
+    state.nonStrikerIdx = tmp;
+
+    // Rotate bowler
+    const bowlTeam = state.userIsBatting ? defaultTeams[state.oppTeamIdx] : defaultTeams[state.userTeamIdx];
+    state.bowlerIdx = (state.bowlerIdx + 1) % bowlTeam.players.length;
+    const nextBowler = bowlTeam.players[state.bowlerIdx];
+
+    showBanner('ओव्हर पूर्ण!', `नवीन बॉलर: ${nextBowler.name} (${nextBowler.style})`, 3200);
+
+    setTimeout(() => {
+      state.overBreak = false;
+      resetBallToBowler();
+      if (!state.userIsBatting) {
+        openPlayerSelectModal('bowler');
+      }
+    }, 3400);
+  }
+
+  function checkTargetChase() {
+    if (state.innings === 2 && state.target !== null && state.runs >= state.target) {
+      endInnings('लक्ष्य पूर्ण! विजय झाला!');
+    }
+  }
+
+  function endInnings(reason) {
+    state.ballInFlight = false;
+    state.runningBetweenWickets = false;
+    document.getElementById('runBtn').classList.remove('visible');
+
+    if (state.innings === 1) {
+      state.target = state.runs + 1;
+      state.innings = 2;
+      state.userIsBatting = !state.userIsBatting;
+      state.runs = 0;
+      state.wickets = 0;
+      state.completedOvers = 0;
+      state.ballsInOver = 0;
+      state.strikerIdx = 0;
+      state.nonStrikerIdx = 1;
+      state.usedBatters = [0, 1];
+      state.bowlerIdx = 2;
+      initFielders();
+      resetBallToBowler();
+      updateHud();
+      syncControlsVisibility();
+      showBanner('दुसरी इनिंग सुरू!', `टार्गेट: ${state.target} धावा`, 2000);
+    } else {
+      const modal = document.getElementById('resultModal');
+      document.getElementById('resultTitle').textContent = reason;
+      const winner = state.runs >= state.target ? (state.userIsBatting ? defaultTeams[state.userTeamIdx].name : defaultTeams[state.oppTeamIdx].name) : (state.userIsBatting ? defaultTeams[state.oppTeamIdx].name : defaultTeams[state.userTeamIdx].name);
+      document.getElementById('resultSummary').textContent =
+        `विजेता: ${winner} | अंतिम धावसंख्या: ${state.runs}/${state.wickets} (${state.completedOvers}.${state.ballsInOver} ओव्हर्स) | टार्गेट: ${state.target ?? '-'}`;
+      modal.classList.add('open');
+    }
+  }
+
+  // Player Selection Modal
+  function openPlayerSelectModal(type) {
+    state.pendingSelectionType = type;
+    state.selectedCandidateIdx = null;
+    const modal = document.getElementById('selectModal');
+    const title = document.getElementById('selectModalTitle');
+    const list = document.getElementById('playerPickList');
+    list.innerHTML = '';
+
+    if (type === 'batter') {
+      title.textContent = 'पुढचा बॅट्समन निवडा';
+      const batTeam = defaultTeams[state.userTeamIdx];
+      batTeam.players.forEach((p, idx) => {
+        if (state.usedBatters.includes(idx)) return;
+        const item = document.createElement('button');
+        item.className = 'pick-item';
+        item.innerHTML = `<span>${p.name}</span><span style="color:var(--gold);">${p.role}</span>`;
+        item.onclick = () => {
+          state.selectedCandidateIdx = idx;
+          list.querySelectorAll('.pick-item').forEach(el => el.classList.remove('active'));
+          item.classList.add('active');
+        };
+        list.appendChild(item);
+      });
+    } else {
+      title.textContent = 'नवीन बॉलर निवडा';
+      const bowlTeam = defaultTeams[state.userTeamIdx];
+      bowlTeam.players.forEach((p, idx) => {
+        const item = document.createElement('button');
+        item.className = 'pick-item' + (state.bowlerIdx === idx ? ' active' : '');
+        item.innerHTML = `<span>${p.name}</span><span style="color:var(--gold);">${p.style.toUpperCase()}</span>`;
+        item.onclick = () => {
+          state.selectedCandidateIdx = idx;
+          list.querySelectorAll('.pick-item').forEach(el => el.classList.remove('active'));
+          item.classList.add('active');
+        };
+        list.appendChild(item);
+      });
+      if (state.selectedCandidateIdx === null) state.selectedCandidateIdx = state.bowlerIdx;
+    }
+
+    modal.classList.add('open');
+  }
+
+  window.confirmPlayerSelection = function() {
+    if (state.pendingSelectionType === 'batter' && state.selectedCandidateIdx !== null) {
+      state.strikerIdx = state.selectedCandidateIdx;
+      state.usedBatters.push(state.selectedCandidateIdx);
+    } else if (state.pendingSelectionType === 'bowler' && state.selectedCandidateIdx !== null) {
+      state.bowlerIdx = state.selectedCandidateIdx;
+    }
+    state.pendingSelectionType = null;
+    document.getElementById('selectModal').classList.remove('open');
+  };
+
+  // Pause & Settings
+  window.openPauseModal = function() {
+    state.paused = true;
+    document.getElementById('pauseModal').classList.add('open');
+  };
+
+  window.resumeFromPause = function() {
+    state.paused = false;
+    document.getElementById('pauseModal').classList.remove('open');
+  };
+
+  window.restartCurrentMatch = function() {
+    document.getElementById('pauseModal').classList.remove('open');
+    document.getElementById('resultModal').classList.remove('open');
+    startMatchFromHome();
+  };
+
+  window.goHomeFromMatch = function() {
+    clearTimeout(autoDeliveryTimer);
+    state.paused = false;
+    document.getElementById('pauseModal').classList.remove('open');
+    document.getElementById('resultModal').classList.remove('open');
+    document.getElementById('gameScreen').classList.remove('active');
+    document.getElementById('homeScreen').style.display = 'flex';
+    startHeroAnimation();
+  };
+
+  window.toggleSound = function() {
+    state.soundOn = !state.soundOn;
+    saveState();
+    updateHud();
+  };
+
+  // Main Game Loop
+  function gameLoop() {
+    const canvas = document.getElementById('gameCanvas');
+    if (canvas) {
+      const wrap = canvas.parentElement;
+      if (canvas.width !== wrap.clientWidth || canvas.height !== wrap.clientHeight) {
+        canvas.width = wrap.clientWidth;
+        canvas.height = wrap.clientHeight;
+      }
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+
+      if (!state.paused) {
+        // Timing bar oscillation
+        const needleSpeed = { easy: 1.35, medium: 2.0, hard: 2.75 }[state.diff] || 2.0;
+        state.timingPos += state.timingDir * needleSpeed;
+        if (state.timingPos >= 100) { state.timingPos = 100; state.timingDir = -1; }
+        if (state.timingPos <= 0) { state.timingPos = 0; state.timingDir = 1; }
+        document.getElementById('timingNeedle').style.left = state.timingPos + '%';
+
+        // Smooth fielder movement to target position
+        fielders.forEach(f => {
+          f.x += (f.tx - f.x) * 0.08;
+          f.y += (f.ty - f.y) * 0.08;
+        });
+
+        // Running between wickets (completes full run from 0 to 1 without stopping mid-pitch)
+        if (state.runningBetweenWickets) {
+          state.runProgress += 0.032;
+          if (state.runProgress >= 1) {
+            state.runningBetweenWickets = false;
+            state.runProgress = 0;
+            completeOneRun();
+          }
+        }
+
+        // Ball physics
+        if (state.ballInFlight) {
+          const b = state.ball;
+          b.trail.push({ x: b.x, y: b.y, z: b.z });
+          if (b.trail.length > 10) b.trail.shift();
+
+          b.x += b.vx;
+          b.y += b.vy;
+          b.z += b.vz;
+          b.vz -= 0.045; // gravity
+
+          // Keep swing/spin inside pitch corridor while approaching batsman
+          if (b.y < 0.72) {
+            b.vx += (b.swing + b.spin);
+            if (b.x < 0.44) { b.x = 0.44; b.vx = Math.abs(b.vx) * 0.4; }
+            if (b.x > 0.56) { b.x = 0.56; b.vx = -Math.abs(b.vx) * 0.4; }
+          }
+
+          // Computer batting response when the user is bowling.
+          // The AI plays one shot as the delivery reaches the striker zone.
+          if (!state.userIsBatting && !state.aiShotTaken && b.y >= 0.66 && b.y <= 0.84) {
+            state.aiShotTaken = true;
+            const skill = { easy: 0.48, medium: 0.68, hard: 0.82 }[state.diff] || 0.68;
+            if (Math.random() < skill) {
+              const direction = Math.random() < 0.5 ? -1 : 1;
+              const loftChance = state.diff === 'hard' ? 0.34 : 0.20;
+              const lofted = Math.random() < loftChance;
+              b.vx = direction * (lofted ? 0.0105 : 0.0075);
+              b.vy = -(lofted ? 0.014 : 0.011);
+              b.vz = lofted ? 1.05 : 0.38;
+              b.swing = 0;
+              b.spin = 0;
+              playTone(420, 0.12, 'triangle', 0.10);
+              showBanner(lofted ? 'AI चा मोठा फटका!' : 'AI ने शॉट खेळला!', 'फिल्डिंगकडे लक्ष द्या', 850);
+            } else {
+              // Mistimed/missed delivery: leave the ball to hit the stumps or keeper area.
+              b.x = 0.5;
+              b.y = 0.84;
+              b.vx = 0;
+              b.vy = 0.006;
+              b.vz = 0;
+            }
+          }
+
+          // Bounce check
+          if (b.z <= 0) {
+            b.z = 0;
+            state.ballHasBounced = true;
+            b.vz = Math.abs(b.vz) * 0.58;
+            playTone(170, 0.06, 'sine', 0.08);
+          }
+
+          // Strict No-Catch-After-Bounce check: only when !ballHasBounced && ball.z > 4
+          if (!state.ballHasBounced && b.z > 4 && b.vy < 0) {
+            for (const f of fielders) {
+              const dist = Math.hypot((b.x - f.x) * w, (b.y - f.y) * h);
+              if (dist < 24) {
+                registerWicket('सुपर कॅच! (हवेत झेल)');
+                break;
+              }
+            }
+          }
+
+          // Stumps hit check
+          if (state.ballInFlight && b.y > 0.86 && Math.abs(b.x - 0.5) < 0.025 && b.z < 12) {
+            registerWicket('क्लीन बोल्ड!');
+          }
+
+          // Boundary check (4 or 6)
+          if (state.ballInFlight && (b.x < 0.05 || b.x > 0.95 || b.y < 0.07 || b.y > 0.96)) {
+            const isSix = !state.ballHasBounced && b.z > 6;
+            const addRuns = isSix ? 6 : 4;
+            state.runs += addRuns;
+            state.ballInFlight = false;
+            state.runningBetweenWickets = false;
+            document.getElementById('runBtn').classList.remove('visible');
+            updateHud();
+            showBanner(isSix ? 'SIX! (६)' : 'FOUR! (४)', isSix ? 'गगनचुंबी षटकार!' : 'मस्त चौकार!', 1600);
+            playTone(isSix ? 780 : 640, 0.25, 'triangle', 0.16);
+            if (state.innings === 2 && state.target !== null && state.runs >= state.target) {
+              endInnings('लक्ष्य पूर्ण! विजय झाला!');
+            } else {
+              advanceBallCount(true);
+            }
+          }
+
+          // Ball settled after hit
+          if (state.ballInFlight && b.vy < 0 && Math.hypot(b.vx, b.vy) < 0.0018 && b.z <= 0.5) {
+            const earned = state.completedRunsOnBall > 0 ? 0 : 1;
+            if (earned > 0 && !state.runningBetweenWickets) {
+              state.runs += earned;
+            }
+            updateHud();
+            advanceBallCount(false);
+          }
+        }
+      }
+
+      // Render Ground & Pitch
+      drawField(ctx, w, h);
+    }
+
+    animFrameId = requestAnimationFrame(gameLoop);
+  }
+
+  function drawField(ctx, w, h) {
+    const turf = ctx.createRadialGradient(w * 0.5, h * 0.5, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.65);
+    turf.addColorStop(0, '#255c32');
+    turf.addColorStop(0.75, '#1a4224');
+    turf.addColorStop(1, '#102916');
+    ctx.fillStyle = turf;
+    ctx.fillRect(0, 0, w, h);
+
+    // Boundary rope
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(w * 0.5, h * 0.52, w * 0.44, h * 0.43, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 30-yard circle
+    ctx.setLineDash([7, 6]);
+    ctx.strokeStyle = 'rgba(230, 184, 76, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(w * 0.5, h * 0.52, w * 0.25, h * 0.24, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Pitch strip
+    ctx.fillStyle = '#c8a97e';
+    ctx.beginPath();
+    ctx.moveTo(w * 0.46, h * 0.25);
+    ctx.lineTo(w * 0.54, h * 0.25);
+    ctx.lineTo(w * 0.57, h * 0.84);
+    ctx.lineTo(w * 0.43, h * 0.84);
+    ctx.closePath();
+    ctx.fill();
+
+    // Village stone stumps at both ends
+    drawStumps(ctx, w * 0.5, h * 0.25);
+    drawStumps(ctx, w * 0.5, h * 0.83);
+
+    // Batsmen (striker & non-striker)
+    const prog = state.runningBetweenWickets ? state.runProgress : 0;
+    const sX = w * (0.5 + (state.completedRunsOnBall % 2 === 1 ? -0.025 : 0.025)) + (state.runningBetweenWickets ? (0 - prog * 0.05) * w : 0);
+    const sY = h * (0.81 - prog * 0.54);
+    const nsX = w * 0.47;
+    const nsY = h * (0.28 + prog * 0.52);
+
+    drawAnimePlayer(ctx, sX, sY, '#e6b84c', true);
+    drawAnimePlayer(ctx, nsX, nsY, '#4ea8de', false);
+
+    // Fielders
+    fielders.forEach(f => {
+      drawAnimePlayer(ctx, f.x * w, f.y * h, '#e63946', false);
+    });
+
+    // Ball & Trail
+    const b = state.ball;
+    if (b.trail.length > 1) {
+      for (let i = 1; i < b.trail.length; i++) {
+        const pt = b.trail[i];
+        ctx.fillStyle = `rgba(255, 217, 125, ${i / (b.trail.length * 2.2)})`;
+        ctx.beginPath();
+        ctx.arc(pt.x * w, pt.y * h - pt.z * 1.4, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(b.x * w, b.y * h, 5, 2.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Ball
+    ctx.fillStyle = '#ff4747';
+    ctx.beginPath();
+    ctx.arc(b.x * w, b.y * h - b.z * 1.4, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawStumps(ctx, x, y) {
+    ctx.fillStyle = '#f1faee';
+    ctx.fillRect(x - 6, y - 10, 2.5, 10);
+    ctx.fillRect(x - 1.2, y - 10, 2.5, 10);
+    ctx.fillRect(x + 3.5, y - 10, 2.5, 10);
+  }
+
+  function drawAnimePlayer(ctx, x, y, jerseyColor, hasBat) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(0, 12, 10, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Legs
+    ctx.strokeStyle = '#141824';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(-2, 2); ctx.lineTo(-5, 11);
+    ctx.moveTo(2, 2); ctx.lineTo(5, 11);
+    ctx.stroke();
+
+    // Torso
+    ctx.fillStyle = jerseyColor;
+    ctx.beginPath();
+    ctx.roundRect(-6, -10, 12, 13, 3);
+    ctx.fill();
+
+    // Head
+    ctx.fillStyle = '#f1c27d';
+    ctx.beginPath();
+    ctx.arc(0, -15, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (hasBat) {
+      ctx.strokeStyle = '#e3b062';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(6, -6);
+      ctx.lineTo(14, -15);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Init
+  loadState();
+  selectDiff(state.diff);
+  selectOvers(state.oversLimit);
+  updateTimingSweetSpot();
+  startHeroAnimation();
 })();
 </script>
-</body></html>
+
+<script>
+(() => {
+  const COIN_KEY = 'untraced_village_coins_v1';
+  const $ = (id) => document.getElementById(id);
+  let currentUserKey = 'guest';
+  let coins = 0;
+  const readCoins = () => { try { coins = Math.max(0, Number(localStorage.getItem(COIN_KEY + '_' + currentUserKey) || 0)); } catch (_) { coins = 0; } $('coinBalance').textContent = coins.toLocaleString(); };
+  const addCoins = (amount) => { coins += amount; try { localStorage.setItem(COIN_KEY + '_' + currentUserKey, String(coins)); } catch (_) {} $('coinBalance').textContent = coins.toLocaleString(); };
+  readCoins();
+  const cfg = window.UNTRACED_CONFIG || {};
+  const monetag = cfg.monetag || {};
+  const gdConfig = cfg.gameDistribution || {};
+  const adStatus = $('adStatus');
+  const watch = $('watchAdBtn');
+  const telegram = window.Telegram && window.Telegram.WebApp;
+  const apiBase = String(cfg.apiBaseUrl || '').replace(/\/$/, '');
+  const refreshRewardBalance = async () => {
+    if (!telegram || !telegram.initData || !apiBase) return false;
+    const response = await fetch(apiBase + '/balance', { headers: { Authorization: 'tma ' + telegram.initData } });
+    if (!response.ok) return false;
+    const data = await response.json();
+    if (Number.isFinite(Number(data.coins))) { $('coinBalance').textContent = Number(data.coins).toLocaleString(); return true; }
+    return false;
+  };
+  if (cfg.distribution?.mode === 'gamedistribution' && gdConfig.gameId) {
+    const enableGdReward = () => {
+      if (typeof window.gdsdk !== 'undefined' && typeof window.gdsdk.preloadAd === 'function') {
+        window.gdsdk.preloadAd('rewarded').then(() => {
+          watch.disabled = false;
+          adStatus.textContent = 'GameDistribution rewarded ad ready. Coins are granted only after its completion event.';
+        }).catch(() => { adStatus.textContent = 'No rewarded ad is available right now.'; });
+      }
+    };
+    let sdkWaitAttempts = 0;
+    const waitForSdk = () => {
+      if (typeof window.gdsdk !== 'undefined' && typeof window.gdsdk.showAd === 'function') enableGdReward();
+      else if (++sdkWaitAttempts < 40) setTimeout(waitForSdk, 250);
+      else adStatus.textContent = 'GameDistribution SDK did not become ready. No ads or coins are available.';
+    };
+    waitForSdk();
+    watch.addEventListener('click', () => {
+      if (typeof window.gdsdk === 'undefined' || typeof window.gdsdk.showAd !== 'function') return;
+      watch.disabled = true; watch.textContent = 'LOADING AD…';
+      window.__untracedGdRewardPending = true;
+      window.gdsdk.showAd('rewarded').catch(() => {
+        window.__untracedGdRewardPending = false;
+        watch.disabled = false; watch.textContent = 'WATCH AD · +50 COINS';
+        adStatus.textContent = 'Rewarded ad failed or was unavailable. No coins added.';
+      }).then(() => {
+        setTimeout(() => {
+          if (window.__untracedGdRewardPending) {
+            window.__untracedGdRewardPending = false;
+            watch.disabled = false; watch.textContent = 'WATCH AD · +50 COINS';
+            adStatus.textContent = 'Ad ended without a verified completion event. No coins added.';
+          }
+        }, 10000);
+      });
+    });
+    window.requestGameDistributionAd = () => {
+      if (typeof window.gdsdk !== 'undefined' && typeof window.gdsdk.showAd === 'function') {
+        try { return window.gdsdk.showAd(); } catch (_) { return Promise.reject(new Error('Ad unavailable')); }
+      }
+    };
+    $('adSlot').style.display = 'none';
+  } else if (telegram && telegram.initData && monetag.sdkUrl && monetag.zoneId && apiBase) {
+    telegram.ready();
+    refreshRewardBalance().catch(() => {});
+    const sdk = document.createElement('script');
+    sdk.src = monetag.sdkUrl;
+    sdk.async = true;
+    sdk.dataset.zone = String(monetag.zoneId);
+    sdk.dataset.sdk = 'show_' + String(monetag.zoneId);
+    sdk.onload = () => { if (typeof window['show_' + monetag.zoneId] === 'function') { watch.disabled = false; adStatus.textContent = 'Rewarded ads ready. Coins are added after the verified server postback.'; } };
+    sdk.onerror = () => { adStatus.textContent = 'Ad SDK could not load. No coins were added.'; };
+    document.head.appendChild(sdk);
+    watch.addEventListener('click', async () => {
+      const show = window['show_' + monetag.zoneId];
+      if (typeof show !== 'function') return;
+      watch.disabled = true; watch.textContent = 'LOADING AD…';
+      const userId = telegram.initDataUnsafe?.user?.id;
+      const nonce = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('ad_' + Date.now() + '_' + Math.random().toString(36).slice(2));
+      if (!userId) { adStatus.textContent = 'Telegram user identity unavailable. No reward granted.'; watch.disabled = false; watch.textContent = 'WATCH AD · +50 COINS'; return; }
+      const ymid = 'tg' + userId + ':' + nonce;
+      try {
+        const event = await show({ ymid, requestVar: 'village-cricket-coin-reward' });
+        if (event && event.reward_event_type === 'valued') {
+          adStatus.textContent = 'Ad verified. Waiting for secure reward credit…';
+          let credited = false;
+          for (let attempt = 0; attempt < 12; attempt++) {
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            try { if (await refreshRewardBalance()) { credited = true; break; } } catch (_) {}
+          }
+          adStatus.textContent = credited ? 'Verified reward balance updated.' : 'Ad verified; reward is still syncing. Reopen the game shortly.';
+        } else { adStatus.textContent = 'Ad closed without a confirmed reward. No coins added.'; }
+      } catch (_) { adStatus.textContent = 'Ad unavailable or not verified. Please try later.'; }
+      finally { watch.disabled = false; watch.textContent = 'WATCH AD · +50 COINS'; }
+    });
+  } else {
+    watch.disabled = true;
+    adStatus.textContent = 'Rewarded ads need the approved Telegram Mini App, Monetag SDK tag, and secure reward API. Browser preview never fakes ad views or coins.';
+  }
+  // Optional publisher display-ad slot. Only a network tag supplied by the publisher is loaded.
+  if (cfg.distribution?.mode === 'standalone' && cfg.displayAds && cfg.displayAds.scriptUrl && cfg.displayAds.approved === true) {
+    const ad = document.createElement('script'); ad.async = true; ad.src = cfg.displayAds.scriptUrl;
+    if (cfg.displayAds.zoneId) ad.dataset.zone = String(cfg.displayAds.zoneId);
+    $('adSlot').appendChild(ad); $('adSlot').querySelector('small').textContent = 'Advertisement';
+  }
+  window.UntracedCoins = { addCoins, getBalance: () => coins, setUser: (uid) => { currentUserKey = uid || 'guest'; readCoins(); } };
+})();
+</script>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+const cfg = (window.UNTRACED_CONFIG || {}).firebase || {};
+const $ = (id) => document.getElementById(id);
+const login = $('googleSignInBtn'), logout = $('googleSignOutBtn');
+if (cfg.apiKey && cfg.authDomain && cfg.projectId && cfg.appId) {
+  try {
+    const app = initializeApp(cfg); const auth = getAuth(app); const provider = new GoogleAuthProvider();
+    getRedirectResult(auth).catch(() => { $('authStatus').textContent = 'Google sign-in could not be completed. Please try again.'; });
+    login.addEventListener('click', async () => { login.disabled = true; $('authStatus').textContent = 'Opening Google sign-in…'; try { if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) await signInWithRedirect(auth, provider); else await signInWithPopup(auth, provider); } catch (e) { $('authStatus').textContent = e.code === 'auth/popup-closed-by-user' ? 'Sign-in cancelled.' : 'Google sign-in failed. Check Firebase settings.'; login.disabled = false; } });
+    logout.addEventListener('click', () => signOut(auth));
+    onAuthStateChanged(auth, user => {
+      if (user) { window.untracedAuthUser = { uid: user.uid, displayName: user.displayName || 'Player', email: user.email || '' }; window.UntracedCoins?.setUser(user.uid); $('accountName').textContent = user.displayName || 'Google Player'; $('authStatus').textContent = user.email || 'Signed in with Google'; login.hidden = true; logout.hidden = false; }
+      else { window.untracedAuthUser = null; window.UntracedCoins?.setUser('guest'); $('accountName').textContent = 'Guest Player'; $('authStatus').textContent = 'Guest mode · progress saved on this device'; login.hidden = false; logout.hidden = true; }
+    });
+  } catch (_) { $('authStatus').textContent = 'Google login setup needs valid Firebase web config.'; }
+} else {
+  login.disabled = true; $('authStatus').textContent = 'Google login will activate after Firebase project setup.';
+}
+</script>
+
+</body>
+</html>
