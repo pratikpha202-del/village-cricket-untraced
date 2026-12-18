@@ -347,7 +347,8 @@
     transform: translate(-50%, 0);
   }
 
-  .banner-brand {\n    display: none;
+  #eventBanner .banner-brand {
+    display: none;
     font-family: 'Teko', 'Poppins', sans-serif;
     font-size: 0.78rem;
     letter-spacing: 2px;
@@ -357,14 +358,15 @@
 
   .banner-main {
     font-family: 'Teko', 'Noto Sans Devanagari', sans-serif;
-    font-size: 2rem;
+    font-size: 1.15rem;
     font-weight: 700;
     line-height: 1.05;
     color: #fff;
     margin: 2px 0;
   }
 
-  .banner-sub {
+  #eventBanner .banner-sub {
+    display: none;
     font-size: 0.8rem;
     color: var(--text-muted);
     font-weight: 600;
@@ -1013,7 +1015,8 @@
     zone.style.left = (50 - w / 2) + '%';
   }
 
-  function showBanner(mainText, subText, duration = 900) {\n    duration = Math.min(1100, Math.max(500, Number(duration) || 900));
+  function showBanner(mainText, subText, duration = 900) {
+    duration = Math.min(1100, Math.max(500, Number(duration) || 900));
     const banner = document.getElementById('eventBanner');
     document.getElementById('bannerMain').textContent = mainText;
     document.getElementById('bannerSub').textContent = subText;
