@@ -29,6 +29,7 @@ jobs:
           grep -q 'autoDeliveryTimer' index.html
           grep -q 'WATCH AD' index.html
           grep -q 'googleSignInBtn' index.html
+          grep -q 'telegram-web-app.js' index.html
           grep -q 'privacy.html' index.html
           ! grep -qi 'CLAIM TEST BONUS' index.html
           ! grep -qi 'Prototype build' index.html
@@ -39,12 +40,14 @@ jobs:
           from html.parser import HTMLParser
           import re
           s=Path('index.html').read_text()
-          blocks=re.findall(r'<script\\b([^>]*)>([\\s\\S]*?)</script>',s,re.I)
-          assert len(blocks) >= 3, 'expected game, config and auth scripts'
+          blocks=re.findall(r'<script\b([^>]*)>([\s\S]*?)</script>',s,re.I)
+          assert len(blocks) >= 4, 'expected game, config, ads and auth scripts'
           inline=[(a,c) for a,c in blocks if 'src=' not in a]
           classic=[c for a,c in inline if 'type="module"' not in a]
           modules=[c for a,c in inline if 'type="module"' in a]
-          Path('/tmp/game.js').write_text(classic[0])
+          assert len(classic) >= 2 and len(modules) == 1
+          for i,code in enumerate(classic):
+              Path(f'/tmp/classic-{i}.js').write_text(code)
           Path('/tmp/auth.mjs').write_text(modules[0])
           class Check(HTMLParser):
               def __init__(self): super().__init__(); self.ids=[]
@@ -56,7 +59,9 @@ jobs:
           for required in ['homeScreen','gameScreen','googleSignInBtn','watchAdBtn','adSlot']:
               assert required in p.ids, f'missing #{required}'
           PY
-          node --check /tmp/game.js
+          node --check config.js
+          node --check /tmp/classic-0.js
+          node --check /tmp/classic-1.js
           node --check /tmp/auth.mjs
   deploy:
     if: github.event_name != 'pull_request'
