@@ -1500,24 +1500,30 @@
         if (state.timingPos <= 0) { state.timingPos = 0; state.timingDir = 1; }
         document.getElementById('timingNeedle').style.left = state.timingPos + '%';
 
-        // One fielder reads the shot and runs toward the ball; others hold their field.
-        let chasingFielder = null;
+        // Two closest fielders respond to the shot: one attacks the ball,
+        // the second supports the pickup/relay while the rest recover to their marks.
+        const chasingFielders = new Set();
         if (state.ballInFlight && state.ball.vy < 0) {
-          let nearest = Infinity;
-          fielders.forEach(f => {
-            const d = Math.hypot((state.ball.x - f.x) * w, (state.ball.y - f.y) * h);
-            if (d < nearest) { nearest = d; chasingFielder = f; }
-          });
+          const nearest = fielders
+            .map(f => ({ f, d: Math.hypot((state.ball.x - f.x) * w, (state.ball.y - f.y) * h) }))
+            .sort((a, b) => a.d - b.d)
+            .slice(0, 2);
+          nearest.forEach(item => chasingFielders.add(item.f));
         }
+        const primaryChaser = chasingFielders.size ? [...chasingFielders][0] : null;
         fielders.forEach(f => {
-          if (f === chasingFielder) {
-            f.tx = Math.max(0.07, Math.min(0.93, state.ball.x));
-            f.ty = Math.max(0.12, Math.min(0.90, state.ball.y));
+          if (chasingFielders.has(f)) {
+            // The lead fielder attacks the ball; support fielder closes from a
+            // slightly offset angle so both do not stack on the same pixel.
+            const support = f !== primaryChaser;
+            const offset = support ? (f.x < state.ball.x ? -0.025 : 0.025) : 0;
+            f.tx = Math.max(0.07, Math.min(0.93, state.ball.x + offset));
+            f.ty = Math.max(0.12, Math.min(0.90, state.ball.y + (support ? 0.018 : 0)));
           } else {
             f.tx = f.homeX;
             f.ty = f.homeY;
           }
-          const speed = f === chasingFielder ? 0.105 : 0.075;
+          const speed = chasingFielders.has(f) ? (f === primaryChaser ? 0.105 : 0.082) : 0.075;
           f.x += (f.tx - f.x) * speed;
           f.y += (f.ty - f.y) * speed;
         });
