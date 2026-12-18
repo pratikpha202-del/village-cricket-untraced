@@ -1619,8 +1619,19 @@
             }
           }
 
-          // Ball settled after hit
-          if (state.ballInFlight && !state.deliveryResolved && b.vy < 0 && Math.hypot(b.vx, b.vy) < 0.0018 && b.z <= 0.5) {
+          // If a batter is already running, stop the ball but let the run finish.
+          if (state.ballInFlight && !state.deliveryResolved && state.runningBetweenWickets &&
+              b.vy < 0 && Math.hypot(b.vx, b.vy) < 0.0018 && b.z <= 0.5) {
+            b.x = Math.max(0.08, Math.min(0.92, b.x));
+            b.vx = 0;
+            b.vy = 0;
+            b.vz = 0;
+            b.z = 0;
+          }
+
+          // Ball settled after hit; do not end the delivery while a run is in progress.
+          if (state.ballInFlight && !state.deliveryResolved && !state.runningBetweenWickets &&
+              b.vy <= 0 && Math.hypot(b.vx, b.vy) < 0.0018 && b.z <= 0.5) {
             state.deliveryResolved = true;
             const earned = state.completedRunsOnBall > 0 ? 0 : 1;
             if (earned > 0 && !state.runningBetweenWickets) {
