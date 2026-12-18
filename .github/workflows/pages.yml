@@ -31,6 +31,8 @@ jobs:
           grep -q 'WATCH AD' index.html
           grep -q 'googleSignInBtn' index.html
           grep -q 'telegram-web-app.js' index.html
+          grep -q 'SDK_REWARDED_WATCH_COMPLETE' index.html
+          grep -q 'gdsdk.showAd' index.html
           grep -q 'privacy.html' index.html
           grep -q 'POSTBACK_SECRET' worker/index.js
           ! grep -qi 'CLAIM TEST BONUS' index.html
@@ -43,11 +45,11 @@ jobs:
           import re
           s=Path('index.html').read_text()
           blocks=re.findall(r'<script\b([^>]*)>([\s\S]*?)</script>',s,re.I)
-          assert len(blocks) >= 4, 'expected game, config, ads and auth scripts'
+          assert len(blocks) >= 5, 'expected portal loader, game, ads and auth scripts'
           inline=[(a,c) for a,c in blocks if 'src=' not in a]
           classic=[c for a,c in inline if 'type="module"' not in a]
           modules=[c for a,c in inline if 'type="module"' in a]
-          assert len(classic) >= 2 and len(modules) == 1
+          assert len(classic) >= 3 and len(modules) == 1
           for i,code in enumerate(classic):
               Path(f'/tmp/classic-{i}.js').write_text(code)
           Path('/tmp/auth.mjs').write_text(modules[0])
@@ -63,8 +65,7 @@ jobs:
           PY
           node --check config.js
           node --check worker/index.js
-          node --check /tmp/classic-0.js
-          node --check /tmp/classic-1.js
+          for f in /tmp/classic-*.js; do node --check "$f"; done
           node --check /tmp/auth.mjs
   deploy:
     if: github.event_name != 'pull_request'
