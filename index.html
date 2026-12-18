@@ -29,7 +29,7 @@
   document.head.appendChild(sdk);
 })();
 </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>UNTRACED क्रिकेट गावाकडचा तडका</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -60,6 +60,8 @@
     width: 100%;
     height: 100%;
     overflow: hidden;
+    min-height: 100%;
+    overscroll-behavior: none;
     background-color: var(--bg-dark);
     color: var(--text-main);
     font-family: 'Noto Sans Devanagari', 'Poppins', sans-serif;
@@ -73,7 +75,7 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 20px 18px 26px;
+    padding: calc(20px + env(safe-area-inset-top)) 18px calc(26px + env(safe-area-inset-bottom));
     background: radial-gradient(circle at 50% 25%, rgba(28, 36, 56, 0.55), rgba(9, 11, 16, 0.94));
     overflow-y: auto;
   }
@@ -373,7 +375,7 @@
   .controls-dock {
     position: relative;
     z-index: 22;
-    padding: 8px 12px 34px;
+    padding: 8px 12px calc(12px + env(safe-area-inset-bottom));
     background: linear-gradient(0deg, rgba(8, 10, 16, 0.98) 70%, rgba(8, 10, 16, 0.82));
     border-top: 1px solid rgba(255, 255, 255, 0.08);
   }
@@ -443,7 +445,7 @@
   #runBtn {
     position: fixed;
     right: 14px;
-    bottom: 118px;
+    bottom: calc(96px + env(safe-area-inset-bottom));
     z-index: 30;
     width: 68px;
     height: 68px;
@@ -741,6 +743,7 @@
     bowlerIdx: 2,
     runsThisBall: 0,
     ballInFlight: false,
+    deliveryResolved: false,
     ballHasBounced: false,
     aiShotTaken: false,
     runningBetweenWickets: false,
@@ -1099,6 +1102,7 @@
   function resetBallToBowler() {
     clearTimeout(autoDeliveryTimer);
     state.ballInFlight = false;
+    state.deliveryResolved = false;
     state.ballHasBounced = false;
     state.runningBetweenWickets = false;
     state.completedRunsOnBall = 0;
@@ -1165,6 +1169,7 @@
     if (bowler.style === 'spin') spinVal = (Math.random() < 0.5 ? -1 : 1) * 0.00025;
 
     state.ballInFlight = true;
+    state.deliveryResolved = false;
     state.ballHasBounced = false;
     state.aiShotTaken = false;
     state.runsThisBall = 0;
@@ -1267,6 +1272,8 @@
   }
 
   function registerWicket(reason) {
+    if (!state.ballInFlight || state.deliveryResolved) return;
+    state.deliveryResolved = true;
     state.wickets += 1;
     state.ballInFlight = false;
     state.runningBetweenWickets = false;
@@ -1395,7 +1402,7 @@
 
     if (type === 'batter') {
       title.textContent = 'पुढचा बॅट्समन निवडा';
-      const batTeam = defaultTeams[state.userTeamIdx];
+      const batTeam = state.userIsBatting ? defaultTeams[state.userTeamIdx] : defaultTeams[state.oppTeamIdx];
       batTeam.players.forEach((p, idx) => {
         if (state.usedBatters.includes(idx)) return;
         const item = document.createElement('button');
@@ -1410,7 +1417,7 @@
       });
     } else {
       title.textContent = 'नवीन बॉलर निवडा';
-      const bowlTeam = defaultTeams[state.userTeamIdx];
+      const bowlTeam = state.userIsBatting ? defaultTeams[state.oppTeamIdx] : defaultTeams[state.userTeamIdx];
       bowlTeam.players.forEach((p, idx) => {
         const item = document.createElement('button');
         item.className = 'pick-item' + (state.bowlerIdx === idx ? ' active' : '');
@@ -1594,7 +1601,8 @@
           }
 
           // Boundary check (4 or 6)
-          if (state.ballInFlight && (b.x < 0.05 || b.x > 0.95 || b.y < 0.07 || b.y > 0.96)) {
+          if (state.ballInFlight && !state.deliveryResolved && (b.x < 0.05 || b.x > 0.95 || b.y < 0.07 || b.y > 0.96)) {
+            state.deliveryResolved = true;
             const isSix = !state.ballHasBounced && b.z > 6;
             const addRuns = isSix ? 6 : 4;
             state.runs += addRuns;
@@ -1611,8 +1619,20 @@
             }
           }
 
-          // Ball settled after hit
-          if (state.ballInFlight && b.vy < 0 && Math.hypot(b.vx, b.vy) < 0.0018 && b.z <= 0.5) {
+          // If a batter is already running, stop the ball but let the run finish.
+          if (state.ballInFlight && !state.deliveryResolved && state.runningBetweenWickets &&
+              b.vy < 0 && Math.hypot(b.vx, b.vy) < 0.0018 && b.z <= 0.5) {
+            b.x = Math.max(0.08, Math.min(0.92, b.x));
+            b.vx = 0;
+            b.vy = 0;
+            b.vz = 0;
+            b.z = 0;
+          }
+
+          // Ball settled after hit; do not end the delivery while a run is in progress.
+          if (state.ballInFlight && !state.deliveryResolved && !state.runningBetweenWickets &&
+              b.vy <= 0 && Math.hypot(b.vx, b.vy) < 0.0018 && b.z <= 0.5) {
+            state.deliveryResolved = true;
             const earned = state.completedRunsOnBall > 0 ? 0 : 1;
             if (earned > 0 && !state.runningBetweenWickets) {
               state.runs += earned;
