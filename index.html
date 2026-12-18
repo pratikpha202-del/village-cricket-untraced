@@ -1617,7 +1617,7 @@
           }
 
           // Bounce check
-          if (b.z <= 0) {
+          if (b.z <= 0 && b.vz < 0) {
             b.z = 0;
             if (!state.ballHasBounced) state.bounceCount = 1;
             else state.bounceCount += 1;
