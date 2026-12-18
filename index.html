@@ -1628,7 +1628,7 @@
 
           // Regular cricket: clean aerial catch before the first bounce.
           // Street cricket: one-tip-one-hand catch is valid only after exactly one bounce.
-          if (state.gameMode === 'street' && state.bounceCount === 1 && b.z <= 1.5) {
+          if (state.gameMode === 'street' && state.bounceCount === 1) {
             for (const f of fielders) {
               const dist = Math.hypot((b.x - f.x) * w, (b.y - f.y) * h);
               if (dist < 24) {
