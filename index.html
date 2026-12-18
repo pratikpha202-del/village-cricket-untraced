@@ -2,6 +2,7 @@
 <html lang="mr">
 <head>
 <meta charset="UTF-8">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>UNTRACED क्रिकेट गावाकडचा तडका</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -946,8 +947,8 @@
         state.oppTeamIdx = idx === 0 ? 1 : 0;
         saveState();
         renderTeamChoices();
-      };
-      grid.appendChild(btn);    });
+      };      grid.appendChild(btn);
+    });
   }
 
   function updateTimingSweetSpot() {
@@ -1065,10 +1066,17 @@
     document.getElementById('runBtn').classList.remove('visible');
     // When the player is batting, the opponent delivers automatically.
     if (state.userIsBatting) {
-      autoDeliveryTimer = setTimeout(() => {
+      const attemptAutoDelivery = () => {
         const game = document.getElementById('gameScreen');
-        if (!state.paused && !state.overBreak && !state.ballInFlight && state.userIsBatting && game.classList.contains('active')) bowlDelivery();
-      }, 900);
+        const selectionOpen = document.getElementById('selectModal').classList.contains('open');
+        if (!state.userIsBatting || state.overBreak || state.ballInFlight) return;
+        if (state.paused || selectionOpen || !game.classList.contains('active')) {
+          autoDeliveryTimer = setTimeout(attemptAutoDelivery, 400);
+          return;
+        }
+        bowlDelivery();
+      };
+      autoDeliveryTimer = setTimeout(attemptAutoDelivery, 900);
     }
   }
 
@@ -1408,6 +1416,7 @@
   };
 
   window.goHomeFromMatch = function() {
+    clearTimeout(autoDeliveryTimer);
     state.paused = false;
     document.getElementById('pauseModal').classList.remove('open');
     document.getElementById('resultModal').classList.remove('open');
