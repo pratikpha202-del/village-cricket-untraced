@@ -30,7 +30,7 @@ jobs:
           from pathlib import Path
           import re
           s=Path('index.html').read_text()
-          scripts=re.findall(r'<script\\b[^>]*>(.*?)</script>',s,re.S)
+          scripts=re.findall(r'<script\b[^>]*>(.*?)</script>',s,re.S)
           assert scripts, 'inline game script missing'
           Path('/tmp/game.js').write_text(scripts[-1])
           PY
