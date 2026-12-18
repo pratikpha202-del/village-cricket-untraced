@@ -15,7 +15,7 @@ async function verifyTelegramInitData(initData, botToken) {
   params.delete('hash');
   const authDate = Number(params.get('auth_date') || 0), now = Math.floor(Date.now() / 1000);
   if (!authDate || authDate > now + 60 || now - authDate > 86400) return null;
-  const dataCheck = [...params.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k}=${v}`).join('\\n');
+  const dataCheck = [...params.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => k + '=' + v).join('\n');
   const enc = new TextEncoder();
   const secretKey = await crypto.subtle.importKey('raw', enc.encode('WebAppData'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const secret = await crypto.subtle.sign('HMAC', secretKey, enc.encode(botToken));
@@ -35,7 +35,7 @@ export default {
     if (url.pathname === '/monetag/postback' && request.method === 'GET') {
       if (!env.POSTBACK_SECRET || url.searchParams.get('secret') !== env.POSTBACK_SECRET) return new Response('Forbidden', { status: 403 });
       const ymid = url.searchParams.get('ymid') || '', reward = url.searchParams.get('reward_event_type') || '';
-      const match = /^tg(\\d+):[A-Za-z0-9_-]{8,100}$/.exec(ymid);
+      const match = /^tg(\d+):[A-Za-z0-9_-]{8,100}$/.exec(ymid);
       if (!match || reward !== 'valued') return new Response('Ignored', { status: 200 });
       const uid = match[1], now = Math.floor(Date.now() / 1000);
       try {
