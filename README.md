@@ -57,3 +57,6 @@ CrazyGames is a separate portal build. Its own SDK/account integration is requir
 - Complete real iPhone/Android gameplay tests and the selected portal's QA.
 - Configure publisher account, approved ad tags, and payout details. Revenue depends on approval, traffic quality, audience geography, ad fill and engagement.
 - For a portal release, create a dedicated build using that portal's SDK and remove standalone login/external ad tags where required.
+
+
+<!-- Trigger fresh Pages deployment for the verified game build. -->
