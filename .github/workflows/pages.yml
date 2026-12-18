@@ -15,14 +15,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check HTML and required game hooks
+      - name: Check HTML and playable match controls
         run: |
           test -s index.html
-          grep -q 'Village Cricket 3D' index.html
-          grep -q 'THREE.WebGLRenderer' index.html
-          grep -q 'function deliver' index.html
-          grep -q 'function finish' index.html
+          grep -q 'VILLAGE' index.html
+          grep -q 'START MATCH' index.html
+          grep -q 'BOWL NEXT' index.html
           grep -q 'data-shot' index.html
+          grep -q 'function delivery' index.html
+          grep -q 'function resolve' index.html
+          grep -q 'function nextInnings' index.html
           ! grep -qi 'TODO' index.html
       - name: JavaScript syntax check
         run: |
@@ -30,7 +32,7 @@ jobs:
           from pathlib import Path
           import re
           s=Path('index.html').read_text()
-          scripts=re.findall(r'<script\b[^>]*>(.*?)</script>',s,re.S)
+          scripts=re.findall(r'<script\\b[^>]*>(.*?)</script>',s,re.S)
           assert scripts, 'inline game script missing'
           Path('/tmp/game.js').write_text(scripts[-1])
           PY
