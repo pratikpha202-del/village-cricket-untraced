@@ -1721,31 +1721,51 @@
   const adStatus = $('adStatus');
   const watch = $('watchAdBtn');
   const telegram = window.Telegram && window.Telegram.WebApp;
-  if (telegram && monetag.sdkUrl && monetag.zoneId) {
+  const apiBase = String(cfg.apiBaseUrl || '').replace(/\/$/, '');
+  const refreshRewardBalance = async () => {
+    if (!telegram || !telegram.initData || !apiBase) return false;
+    const response = await fetch(apiBase + '/balance', { headers: { Authorization: 'tma ' + telegram.initData } });
+    if (!response.ok) return false;
+    const data = await response.json();
+    if (Number.isFinite(Number(data.coins))) { $('coinBalance').textContent = Number(data.coins).toLocaleString(); return true; }
+    return false;
+  };
+  if (telegram && telegram.initData && monetag.sdkUrl && monetag.zoneId && apiBase) {
     telegram.ready();
+    refreshRewardBalance().catch(() => {});
     const sdk = document.createElement('script');
     sdk.src = monetag.sdkUrl;
     sdk.async = true;
     sdk.dataset.zone = String(monetag.zoneId);
     sdk.dataset.sdk = 'show_' + String(monetag.zoneId);
-    sdk.onload = () => { if (typeof window['show_' + monetag.zoneId] === 'function') { watch.disabled = false; adStatus.textContent = 'Rewarded ad ready. Coins are granted only after Monetag confirms a valued event.'; } };
+    sdk.onload = () => { if (typeof window['show_' + monetag.zoneId] === 'function') { watch.disabled = false; adStatus.textContent = 'Rewarded ads ready. Coins are added after the verified server postback.'; } };
     sdk.onerror = () => { adStatus.textContent = 'Ad SDK could not load. No coins were added.'; };
     document.head.appendChild(sdk);
     watch.addEventListener('click', async () => {
       const show = window['show_' + monetag.zoneId];
       if (typeof show !== 'function') return;
       watch.disabled = true; watch.textContent = 'LOADING AD…';
-      const ymid = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('ad_' + Date.now() + '_' + Math.random().toString(36).slice(2));
+      const userId = telegram.initDataUnsafe?.user?.id;
+      const nonce = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('ad_' + Date.now() + '_' + Math.random().toString(36).slice(2));
+      if (!userId) { adStatus.textContent = 'Telegram user identity unavailable. No reward granted.'; watch.disabled = false; watch.textContent = 'WATCH AD · +50 COINS'; return; }
+      const ymid = 'tg' + userId + ':' + nonce;
       try {
         const event = await show({ ymid, requestVar: 'village-cricket-coin-reward' });
-        if (event && event.reward_event_type === 'valued') { addCoins(50); adStatus.textContent = 'Monetag confirmed the ad. +50 coins added.'; }
-        else { adStatus.textContent = 'Ad closed without a confirmed reward. No coins added.'; }
+        if (event && event.reward_event_type === 'valued') {
+          adStatus.textContent = 'Ad verified. Waiting for secure reward credit…';
+          let credited = false;
+          for (let attempt = 0; attempt < 12; attempt++) {
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            try { if (await refreshRewardBalance()) { credited = true; break; } } catch (_) {}
+          }
+          adStatus.textContent = credited ? 'Verified reward balance updated.' : 'Ad verified; reward is still syncing. Reopen the game shortly.';
+        } else { adStatus.textContent = 'Ad closed without a confirmed reward. No coins added.'; }
       } catch (_) { adStatus.textContent = 'Ad unavailable or not verified. Please try later.'; }
       finally { watch.disabled = false; watch.textContent = 'WATCH AD · +50 COINS'; }
     });
   } else {
     watch.disabled = true;
-    adStatus.textContent = 'Rewarded ads work only inside the approved Telegram Mini App. This browser preview will not fake ad views or coins.';
+    adStatus.textContent = 'Rewarded ads need the approved Telegram Mini App, Monetag SDK tag, and secure reward API. Browser preview never fakes ad views or coins.';
   }
   // Optional publisher display-ad slot. Only a network tag supplied by the publisher is loaded.
   if (cfg.displayAds && cfg.displayAds.scriptUrl && cfg.displayAds.approved === true) {
@@ -1758,14 +1778,15 @@
 </script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 const cfg = (window.UNTRACED_CONFIG || {}).firebase || {};
 const $ = (id) => document.getElementById(id);
 const login = $('googleSignInBtn'), logout = $('googleSignOutBtn');
 if (cfg.apiKey && cfg.authDomain && cfg.projectId && cfg.appId) {
   try {
     const app = initializeApp(cfg); const auth = getAuth(app); const provider = new GoogleAuthProvider();
-    login.addEventListener('click', async () => { login.disabled = true; $('authStatus').textContent = 'Opening Google sign-in…'; try { await signInWithPopup(auth, provider); } catch (e) { $('authStatus').textContent = e.code === 'auth/popup-closed-by-user' ? 'Sign-in cancelled.' : 'Google sign-in failed. Check Firebase settings.'; } finally { login.disabled = false; } });
+    getRedirectResult(auth).catch(() => { $('authStatus').textContent = 'Google sign-in could not be completed. Please try again.'; });
+    login.addEventListener('click', async () => { login.disabled = true; $('authStatus').textContent = 'Opening Google sign-in…'; try { if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) await signInWithRedirect(auth, provider); else await signInWithPopup(auth, provider); } catch (e) { $('authStatus').textContent = e.code === 'auth/popup-closed-by-user' ? 'Sign-in cancelled.' : 'Google sign-in failed. Check Firebase settings.'; login.disabled = false; } });
     logout.addEventListener('click', () => signOut(auth));
     onAuthStateChanged(auth, user => {
       if (user) { window.untracedAuthUser = { uid: user.uid, displayName: user.displayName || 'Player', email: user.email || '' }; window.UntracedCoins?.setUser(user.uid); $('accountName').textContent = user.displayName || 'Google Player'; $('authStatus').textContent = user.email || 'Signed in with Google'; login.hidden = true; logout.hidden = false; }
