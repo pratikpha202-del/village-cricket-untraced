@@ -567,6 +567,14 @@
       </div>
 
       <div id="step1Content">
+        <div style="margin:0 0 12px;">
+          <div style="font-size:0.82rem;color:var(--text-muted);text-align:center;margin-bottom:7px;">खेळाचा प्रकार निवडा</div>
+          <div class="option-grid two-col">
+            <button class="choice-btn selected" id="modeRegularBtn" onclick="selectGameMode('regular')">🏟️ Regular Cricket</button>
+            <button class="choice-btn" id="modeStreetBtn" onclick="selectGameMode('street')">🧱 Street Cricket</button>
+          </div>
+          <div id="modeDescription" style="font-size:0.74rem;color:var(--text-muted);text-align:center;margin-top:6px;">पूर्ण मैदान • नियमित क्रिकेटचे नियम</div>
+        </div>
         <div class="option-grid">
           <button class="choice-btn" data-diff="easy" onclick="selectDiff('easy')">सोपे</button>
           <button class="choice-btn selected" data-diff="medium" onclick="selectDiff('medium')">मध्यम</button>
@@ -723,6 +731,7 @@
 
   let state = {
     diff: 'medium',
+    gameMode: 'regular',
     oversLimit: 3,
     tossCall: 'head',
     userTeamIdx: 0,
@@ -745,6 +754,7 @@
     ballInFlight: false,
     deliveryResolved: false,
     ballHasBounced: false,
+    bounceCount: 0,
     aiShotTaken: false,
     runningBetweenWickets: false,
     completedRunsOnBall: 0,
@@ -820,7 +830,8 @@
         oversLimit: state.oversLimit,
         userTeamIdx: state.userTeamIdx,
         oppTeamIdx: state.oppTeamIdx,
-        soundOn: state.soundOn
+        soundOn: state.soundOn,
+        gameMode: state.gameMode
       }));
     } catch (_) {}
   }
@@ -835,6 +846,8 @@
       if (typeof saved.userTeamIdx === 'number') state.userTeamIdx = saved.userTeamIdx;
       if (typeof saved.oppTeamIdx === 'number') state.oppTeamIdx = saved.oppTeamIdx;
       if (typeof saved.soundOn === 'boolean') state.soundOn = saved.soundOn;
+      if (saved.gameMode === 'street' || saved.gameMode === 'regular') state.gameMode = saved.gameMode;
+      if (typeof window.selectGameMode === 'function') window.selectGameMode(state.gameMode, false);
     } catch (_) {}
   }
 
@@ -1037,7 +1050,8 @@
 
   function initFielders() {
     const targets = fieldingPresets[state.fieldPreset] || fieldingPresets.balanced;
-    fielders = targets.map((pt, i) => ({
+    const activeTargets = state.gameMode === 'street' ? targets.slice(0, 3) : targets;
+    fielders = activeTargets.map((pt, i) => ({
       id: i,
       x: pt.x,
       y: pt.y,
@@ -1059,6 +1073,19 @@
     });
     const labels = { attack: 'अटॅकिंग फिल्ड', balanced: 'बॅलन्स्ड फिल्ड', defensive: 'डिफेन्सिव्ह फिल्ड' };
     showBanner(labels[preset] || 'फिल्ड बदलले', '३०-यार्ड नियमानुसार स्थिती', 1100);
+  };
+
+  window.selectGameMode = function(mode, persist = true) {
+    state.gameMode = mode === 'street' ? 'street' : 'regular';
+    const regularBtn = document.getElementById('modeRegularBtn');
+    const streetBtn = document.getElementById('modeStreetBtn');
+    if (regularBtn) regularBtn.classList.toggle('selected', state.gameMode === 'regular');
+    if (streetBtn) streetBtn.classList.toggle('selected', state.gameMode === 'street');
+    const description = document.getElementById('modeDescription');
+    if (description) description.textContent = state.gameMode === 'street'
+      ? '५ खेळाडू प्रति संघ • One Tip One Hand • भिंतीवर थेट फटका = OUT • Loft Shot बंद'
+      : 'पूर्ण मैदान • नियमित क्रिकेटचे नियम';
+    if (persist) saveState();
   };
 
   window.startMatchFromHome = async function() {
@@ -1104,6 +1131,7 @@
     state.ballInFlight = false;
     state.deliveryResolved = false;
     state.ballHasBounced = false;
+    state.bounceCount = 0;
     state.runningBetweenWickets = false;
     state.completedRunsOnBall = 0;
     state.runProgress = 0;
@@ -1135,6 +1163,8 @@
       batCtrl.style.display = 'none';
       bowlCtrl.style.display = 'flex';
     }
+    const loftButton = batCtrl.querySelector('[onclick="playShot(\'loft\')"]');
+    if (loftButton) loftButton.style.display = state.gameMode === 'street' ? 'none' : '';
   }
 
   function updateHud() {
@@ -1189,6 +1219,10 @@
 
   window.playShot = function(shotType) {
     if (state.paused || state.overBreak) return;
+    if (state.gameMode === 'street' && shotType === 'loft') {
+      showBanner('हा फटका बंद आहे', 'Street Cricket मध्ये Loft Shot वापरता येत नाही', 1100);
+      return;
+    }
     if (!state.ballInFlight) {
       showBanner('बॉलची वाट पाहा', 'बॉलरकडून डिलिव्हरी येत आहे', 900);
       return;
@@ -1563,7 +1597,7 @@
             const skill = { easy: 0.48, medium: 0.68, hard: 0.82 }[state.diff] || 0.68;
             if (Math.random() < skill) {
               const direction = Math.random() < 0.5 ? -1 : 1;
-              const loftChance = state.diff === 'hard' ? 0.34 : 0.20;
+              const loftChance = state.gameMode === 'street' ? 0 : (state.diff === 'hard' ? 0.34 : 0.20);
               const lofted = Math.random() < loftChance;
               b.vx = direction * (lofted ? 0.0105 : 0.0075);
               b.vy = -(lofted ? 0.014 : 0.011);
@@ -1585,13 +1619,24 @@
           // Bounce check
           if (b.z <= 0) {
             b.z = 0;
+            if (!state.ballHasBounced) state.bounceCount = 1;
+            else state.bounceCount += 1;
             state.ballHasBounced = true;
             b.vz = Math.abs(b.vz) * 0.58;
             playTone(170, 0.06, 'sine', 0.08);
           }
 
-          // Strict No-Catch-After-Bounce check: only when !ballHasBounced && ball.z > 4
-          if (!state.ballHasBounced && b.z > 4 && b.vy < 0) {
+          // Regular cricket: clean aerial catch before the first bounce.
+          // Street cricket: one-tip-one-hand catch is valid only after exactly one bounce.
+          if (state.gameMode === 'street' && state.bounceCount === 1 && b.z <= 1.5) {
+            for (const f of fielders) {
+              const dist = Math.hypot((b.x - f.x) * w, (b.y - f.y) * h);
+              if (dist < 24) {
+                registerWicket('One Tip One Hand! (एक टप्पा झेल)');
+                break;
+              }
+            }
+          } else if (state.gameMode !== 'street' && !state.ballHasBounced && b.z > 4 && b.vy < 0) {
             for (const f of fielders) {
               const dist = Math.hypot((b.x - f.x) * w, (b.y - f.y) * h);
               if (dist < 24) {
@@ -1606,8 +1651,13 @@
             registerWicket('क्लीन बोल्ड!');
           }
 
-          // Boundary check (4 or 6)
-          if (state.ballInFlight && !state.deliveryResolved && (b.x < 0.05 || b.x > 0.95 || b.y < 0.07 || b.y > 0.96)) {
+          // Street court walls are wickets, never boundaries. Regular ground keeps 4/6 scoring.
+          const outsidePlayingArea = state.gameMode === 'street'
+            ? (b.x < 0.12 || b.x > 0.88 || b.y < 0.22 || b.y > 0.90)
+            : (b.x < 0.05 || b.x > 0.95 || b.y < 0.07 || b.y > 0.96);
+          if (state.ballInFlight && !state.deliveryResolved && outsidePlayingArea && state.gameMode === 'street') {
+            registerWicket('भिंतीवर थेट/पूर्ण फटका! Street Cricket मध्ये OUT.');
+          } else if (state.ballInFlight && !state.deliveryResolved && outsidePlayingArea) {
             state.deliveryResolved = true;
             const isSix = !state.ballHasBounced && b.z > 6;
             const addRuns = isSix ? 6 : 4;
@@ -1661,8 +1711,8 @@
     const cx = w * 0.5;
     const horizon = h * 0.16;
     const fieldY = h * 0.56;
-    const rx = w * 0.47;
-    const ry = h * 0.43;
+    const rx = w * (state.gameMode === 'street' ? 0.38 : 0.47);
+    const ry = h * (state.gameMode === 'street' ? 0.34 : 0.43);
 
     // Evening village ground and distant horizon.
     const sky = ctx.createLinearGradient(0, 0, 0, h);
@@ -1771,6 +1821,30 @@
     ctx.stroke();
     drawStumps(ctx, cx, h * 0.29, 1.0);
     drawStumps(ctx, cx, h * 0.82, 1.35);
+
+    // Street mode uses a compact enclosed court with visible wall markings.
+    if (state.gameMode === 'street') {
+      ctx.save();
+      ctx.strokeStyle = '#9b7652';
+      ctx.lineWidth = Math.max(7, w * 0.018);
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.ellipse(cx, fieldY, rx * 0.985, ry * 0.985, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(238,220,185,0.9)';
+      ctx.lineWidth = Math.max(1.5, w * 0.003);
+      ctx.beginPath();
+      ctx.ellipse(cx, fieldY, rx * 0.91, ry * 0.91, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let i = 0; i < 28; i++) {
+        const a = (Math.PI * 2 * i) / 28;
+        const px = cx + Math.cos(a) * rx * 0.985;
+        const py = fieldY + Math.sin(a) * ry * 0.985;
+        ctx.fillStyle = '#d7b58a';
+        ctx.fillRect(px - 2, py - 2, 4, 4);
+      }
+      ctx.restore();
+    }
 
     // Batter and non-striker move between the creases with a visible running cycle.
     const prog = state.runningBetweenWickets ? state.runProgress : 0;
