@@ -1,0 +1,54 @@
+name: Test and deploy Village Cricket
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check HTML and required game hooks
+        run: |
+          test -s index.html
+          grep -q 'Village Cricket 3D' index.html
+          grep -q 'THREE.WebGLRenderer' index.html
+          grep -q 'function deliver' index.html
+          grep -q 'function finish' index.html
+          grep -q 'data-shot' index.html
+          ! grep -qi 'TODO' index.html
+      - name: JavaScript syntax check
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          s=Path('index.html').read_text()
+          scripts=re.findall(r'<script>([\\s\\S]*?)</script>',s)
+          assert scripts, 'inline game script missing'
+          Path('/tmp/game.js').write_text(scripts[-1])
+          PY
+          node --check /tmp/game.js
+  deploy:
+    needs: test
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
