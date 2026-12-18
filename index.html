@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Village Cricket — UNTRACED STUDIOS</title>
+<style>
+:root{--gold:#d4af37;--bg:#07101a;--panel:rgba(7,13,23,.9);--line:rgba(212,175,55,.5);--txt:#f4f6fb}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font:14px system-ui}canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:5;display:none;gap:10px;align-items:center;padding:8px 13px;border:1px solid var(--line);border-radius:30px;background:var(--panel);white-space:nowrap;font-weight:800}
+.gold{color:var(--gold)}#controls{position:fixed;bottom:36px;left:50%;transform:translateX(-50%);display:none;gap:7px;z-index:6;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+button,select{border:1px solid var(--line);border-radius:10px;background:#152033;color:var(--txt);padding:11px 13px;font-weight:800}button:active{transform:scale(.96)}.primary{background:linear-gradient(135deg,#e4c45b,#a47b16);color:#111;border:0}
+.overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(circle at top,#1a2c45ed,#050910f5)}
+.card{width:min(420px,100%);padding:22px;border:1px solid var(--line);border-radius:20px;background:var(--panel);display:grid;gap:13px}.card h1{margin:0;font-size:26px}.muted{color:#a9b7c9}.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}select{width:100%}
+#adSlotBar{position:fixed;bottom:0;left:0;right:0;height:25px;display:flex;align-items:center;justify-content:center;background:#050910eF;border-top:1px solid #d4af3740;color:var(--gold);font-size:9px;letter-spacing:.08em;z-index:8}
+#toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);z-index:9;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:8px 13px;display:none}
+@media(max-width:430px){#controls{width:calc(100% - 18px);justify-content:center;gap:5px}#controls button{padding:12px 8px;flex:1;font-size:11px}#hud{font-size:11px;gap:7px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud"><span class="gold">UNTRACED</span><span id="score">0/0</span><span id="overs">(0.0)</span><span id="target"></span></div>
+<div id="controls"><button data-shot="push">PUSH</button><button data-shot="drive">DRIVE</button><button class="primary" data-shot="loft">LOFT</button><button data-shot="pull">PULL</button></div>
+<div id="toast"></div>
+<div id="home" class="overlay"><div class="card"><div class="gold"><b>UNTRACED STUDIOS</b></div><h1>Village Cricket 3D</h1><div class="muted">Mobile cricket prototype • 250 starting coins</div><button class="primary" id="start">START MATCH</button><button id="reward">CLAIM TEST BONUS (+50 COINS)</button><div class="muted" id="coins">Coins: 250</div><small class="muted">Prototype build — ads are not connected.</small></div></div>
+<div id="setup" class="overlay" style="display:none"><div class="card"><b class="gold">MATCH SETUP</b><h2>Teams & Overs</h2><label>Your team<select id="teamA"><option>Jategaon XI</option><option>Shivneri Royals</option><option>Sahyadri Lions</option></select></label><label>Opponent<select id="teamB"><option>Deccan Strikers</option><option>Konkan Titans</option><option>Maratha XI</option></select></label><label>Overs<select id="overs"><option>2</option><option>3</option><option>5</option></select></label><button class="primary" id="toss">START TOSS</button></div></div>
+<div id="toss" class="overlay" style="display:none"><div class="card"><b class="gold">TOSS</b><h2>Call the coin</h2><div class="row"><button id="heads">HEADS</button><button id="tails">TAILS</button></div><div id="tossResult" class="muted"></div><div id="tossChoice" class="row" style="display:none"><button class="primary" id="bat">BAT FIRST</button><button id="bowl">BOWL FIRST</button></div></div></div>
+<div id="adSlotBar">AD SLOT RESERVED — CONNECT APPROVED AD NETWORK CODE AFTER REVIEW</div>
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=> {
+"use strict";
+const $=id=>document.getElementById(id), state={phase:"idle",runs:0,wickets:0,balls:0,overs:2,innings:1,target:null,batting:true,coins:Number(localStorage.getItem("vc_coins")||250),ball:null,delivery:0,shotUsed:false};
+let scene,camera,renderer,ballMesh,batter,bowler,fielders=[],last=0,anim=0;
+function toast(s){$("toast").textContent=s;$("toast").style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").style.display="none",1500)}
+function mat(c){return new THREE.MeshStandardMaterial({color:c,roughness:.85})}
+function player(color,x,z,scale=1){const g=new THREE.Group(),shirt=mat(color),skin=mat(0xb87955),pants=mat(0x202b3d);let torso=new THREE.Mesh(new THREE.CapsuleGeometry(.23,.48,4,8),shirt);torso.position.y=1.15;g.add(torso);let head=new THREE.Mesh(new THREE.SphereGeometry(.17,12,10),skin);head.position.y=1.65;g.add(head);for(const sx of [-.11,.11]){let leg=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.48,4,7),pants);leg.position.set(sx,.42,0);g.add(leg)}g.position.set(x,0,z);g.scale.setScalar(scale);scene.add(g);return g}
+function init(){const canvas=$("game");renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));renderer.setSize(innerWidth,innerHeight,false);renderer.shadowMap.enabled=true;scene=new THREE.Scene();scene.background=new THREE.Color(0x91b9d0);scene.fog=new THREE.Fog(0x91b9d0,65,145);camera=new THREE.PerspectiveCamera(53,innerWidth/innerHeight,.1,200);camera.position.set(0,15,28);camera.lookAt(0,0,0);
+scene.add(new THREE.HemisphereLight(0xe7f3ff,0x35552b,2));let sun=new THREE.DirectionalLight(0xfff0cf,2.2);sun.position.set(-20,35,15);sun.castShadow=true;scene.add(sun);
+let ground=new THREE.Mesh(new THREE.CircleGeometry(52,64),mat(0x397a37));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+for(let i=0;i<40;i++){let a=i/40*Math.PI*2,r=57+(i%3)*2;let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,2,6),mat(0x68452b));trunk.position.set(Math.cos(a)*r,1,Math.sin(a)*r);scene.add(trunk);let crown=new THREE.Mesh(new THREE.SphereGeometry(1.8,8,7),mat(i%2?0x245c2d:0x2f7135));crown.position.set(trunk.position.x,3,trunk.position.z);scene.add(crown)}
+let pitch=new THREE.Mesh(new THREE.BoxGeometry(3.2,.08,20),mat(0xc8a77c));pitch.position.y=.04;scene.add(pitch);
+let boundary=new THREE.Mesh(new THREE.RingGeometry(45.7,46.2,80),new THREE.MeshBasicMaterial({color:0xf3df8c,side:THREE.DoubleSide}));boundary.rotation.x=-Math.PI/2;boundary.position.y=.06;scene.add(boundary);
+for(const z of [-9,9]){for(let x=-.12;x<=.13;x+=.12){let stump=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.72,8),mat(0xf4eee0));stump.position.set(x,.4,z);scene.add(stump)}}
+batter=player(0x2457aa,0,8);bowler=player(0xc03932,0,-12);for(let i=0;i<8;i++){let a=i/8*Math.PI*2;fielders.push(player(0xc03932,Math.cos(a)*25,Math.sin(a)*25,.9))}
+ballMesh=new THREE.Mesh(new THREE.SphereGeometry(.12,14,12),mat(0xb51f26));scene.add(ballMesh);
+addEventListener("resize",()=>{renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});requestAnimationFrame(loop)}
+function hud(){$("score").textContent=state.runs+"/"+state.wickets;$("overs").textContent="("+Math.floor(state.balls/6)+"."+(state.balls%6)+"/"+state.overs+")";$("target").textContent=state.target?"TGT "+state.target:""}
+function showGame(){ $("hud").style.display="flex";$("controls").style.display=state.batting?"flex":"none";hud()}
+function resetBall(){state.phase="ready";state.shotUsed=false;state.delivery=0;state.ball={p:new THREE.Vector3(0,1.35,-11.5),v:new THREE.Vector3(),bounces:0,hit:false};ballMesh.position.copy(state.ball.p);showGame();if(!state.batting)setTimeout(aiBowl,600)}
+function aiBowl(){if(state.phase!=="ready"||state.batting)return;deliver()}
+function deliver(){if(state.phase!=="ready")return;state.phase="bowled";let b=state.ball;b.v.set((Math.random()-.5)*1.5,.9,16+Math.random()*2);toast("BOWLED!")}
+function shot(type){if(state.phase!=="bowled"||state.shotUsed||!state.batting)return;state.shotUsed=true;let b=state.ball,near=Math.abs(b.p.z-7.3),timing=near<1.7,power=type==="loft"?timing?30:20:type==="drive"?timing?25:15:timing?18:11;b.hit=true;state.phase="hit";b.v.set((type==="pull"?-1:1)*(Math.random()*4+1),type==="loft"?11:type==="drive"?5:3,-power);toast(timing?"GOOD TIMING":"SHOT PLAYED")}
+function finish(runs,outcome){if(state.phase==="done")return;state.phase="done";state.runs+=runs;if(outcome==="WICKET")state.wickets++;state.balls++;hud();toast(outcome==="WICKET"?"WICKET!":runs+" RUN"+(runs===1?"":"S"));setTimeout(()=>{if(state.target&&state.runs>=state.target||state.wickets>=10||state.balls>=state.overs*6){if(state.innings===1){state.target=state.runs+1;state.innings=2;state.runs=0;state.wickets=0;state.balls=0;state.batting=!state.batting;hud();toast("INNINGS BREAK — TARGET "+state.target);resetBall()}else{state.phase="end";$("controls").style.display="none";toast(state.runs>=state.target?"YOU WIN!":"MATCH OVER")}}else resetBall()},1100)}
+function loop(t){requestAnimationFrame(loop);let dt=Math.min((t-last)/1000||.016,.04);last=t;
+if(state.ball&&["bowled","hit"].includes(state.phase)){let b=state.ball;b.v.y-=9.8*dt;b.p.addScaledVector(b.v,dt);if(b.p.y<.13){b.p.y=.13;b.v.y=Math.abs(b.v.y)*.35;b.bounces++}
+if(state.phase==="bowled"&&b.p.z>7.1&&b.p.z<8.4&&!state.shotUsed){if(state.batting){state.phase="miss";finish(0,"DOT")}else{b.hit=true;state.phase="hit";b.v.set((Math.random()-.5)*10,7,-19)}}
+if(state.phase==="hit"){let d=Math.hypot(b.p.x,b.p.z);if(d>=46){finish(b.bounces===0?6:4,b.bounces===0?"SIX":"FOUR")}else if(b.p.z>15||b.p.z< -25||b.p.y<.14&&b.v.length()<1){let r=b.bounces>0?Math.min(3,Math.max(1,Math.floor(Math.abs(b.p.x)/5)+1)):0;finish(r,"DOT")}}
+ballMesh.position.copy(b.p)}
+if(state.phase==="idle"){camera.position.set(Math.sin(t*.00015)*28,16,Math.cos(t*.00015)*28);camera.lookAt(0,0,0)}else{let p=state.ball?.p||new THREE.Vector3(0,0,0);let goal=state.phase==="hit"?new THREE.Vector3(p.x+7,9,p.z+14):new THREE.Vector3(0,12,24);camera.position.lerp(goal,.035);camera.lookAt(state.phase==="hit"?p:new THREE.Vector3(0,1,0))}
+renderer.render(scene,camera)}
+function start(bat){state.batting=bat;state.innings=1;state.runs=0;state.wickets=0;state.balls=0;state.target=null;["home","setup","toss"].forEach(id=>$(id).style.display="none");resetBall()}
+$("start").onclick=()=>{$("home").style.display="none";$("setup").style.display="flex"};
+$("toss").onclick=()=>{state.overs=Number($("overs").value);$("setup").style.display="none";$("toss").style.display="flex"};
+function tossCall(c){let won=Math.random()>.5;$("tossResult").textContent=won?"You won the toss ("+c+"). Choose:":"Opponent won the toss. You will bat first.";if(won)$("tossChoice").style.display="flex";else setTimeout(()=>start(true),700)}
+$("heads").onclick=()=>tossCall("HEADS");$("tails").onclick=()=>tossCall("TAILS");$("bat").onclick=()=>start(true);$("bowl").onclick=()=>start(false);
+document.querySelectorAll("[data-shot]").forEach(b=>b.addEventListener("click",()=>shot(b.dataset.shot)));
+$("reward").onclick=()=>{state.coins+=50;localStorage.setItem("vc_coins",state.coins);$("coins").textContent="Coins: "+state.coins;toast("TEST BONUS +50 — NO AD SHOWN")};
+init();
+})();
+</script>
+</body></html>
